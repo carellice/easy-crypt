@@ -73,7 +73,7 @@ def set_enabled(enable):
             if enable:
                 command = subprocess.list2cmdline(launch_command())
                 if len(command) > 260:
-                    raise OSError('Percorso troppo lungo per l’avvio automatico di Windows. Sposta EasyCrypt in una cartella con un percorso più breve.')
+                    raise OSError('Percorso troppo lungo per l’avvio automatico di Windows. Sposta D Crypt in una cartella con un percorso più breve.')
                 winreg.SetValueEx(key, VALUE_NAME, 0, winreg.REG_SZ, command)
             else:
                 try:

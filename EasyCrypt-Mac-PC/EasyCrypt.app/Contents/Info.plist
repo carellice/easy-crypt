@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key><string>EasyCrypt</string>
-    <key>CFBundleDisplayName</key><string>EasyCrypt</string>
+    <key>CFBundleDisplayName</key><string>D Crypt</string>
     <key>CFBundleIdentifier</key><string>com.easycrypt.desktop</string>
     <key>CFBundleExecutable</key><string>EasyCrypt</string>
     <key>CFBundleIconFile</key><string>icon</string>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EasyCrypt</string>
+    <string name="app_name">D Crypt</string>
     <string name="action_decrypt">Decifra</string>
     <string name="action_encrypt">Cifra</string>
     <string name="copy">Copia</string>
     <string name="replace">Sostituisci</string>
     <string name="close">Chiudi</string>
     <string name="share">Condividi</string>
-    <string name="share_label">EasyCrypt</string>
+    <string name="share_label">D Crypt</string>
     <string name="copied">Copiato negli appunti</string>
     <string name="decrypt_error">Impossibile decifrare: password errata o testo non valido</string>
     <string name="encrypt_error">Errore durante la cifratura</string>
@@ -17,8 +17,8 @@
     <string name="cancel">Annulla</string>
     <string name="lock_title">Sicurezza</string>
     <string name="lock_setting">Richiedi autenticazione biometrica</string>
-    <string name="lock_note">Usa impronta o volto per accedere a EasyCrypt, anche da Condividi e dal menu di selezione. L’app si blocca quando passi a un’altra app o spegni lo schermo. In alternativa puoi usare il PIN, la sequenza o la password di sblocco del telefono. Con il blocco attivo, le schermate sono nascoste nelle app recenti e gli screenshot sono disabilitati.</string>
-    <string name="lock_prompt_title">Sblocca EasyCrypt</string>
+    <string name="lock_note">Usa impronta o volto per accedere a D Crypt, anche da Condividi e dal menu di selezione. L’app si blocca quando passi a un’altra app o spegni lo schermo. In alternativa puoi usare il PIN, la sequenza o la password di sblocco del telefono. Con il blocco attivo, le schermate sono nascoste nelle app recenti e gli screenshot sono disabilitati.</string>
+    <string name="lock_prompt_title">Sblocca D Crypt</string>
     <string name="lock_prompt_subtitle">Conferma la tua identità per accedere ai testi e alle impostazioni.</string>
     <string name="lock_enable_title">Attiva il blocco biometrico</string>
     <string name="lock_disable_title">Disattiva il blocco biometrico</string>
@@ -27,7 +27,7 @@
     <string name="lock_unavailable">Per attivare il blocco, configura prima un’impronta o il riconoscimento del volto nelle impostazioni del telefono e verifica che il sensore sia disponibile.</string>
     <string name="decrypted_title">Testo decifrato</string>
     <string name="encrypted_title">Testo cifrato</string>
-    <string name="settings_intro">Cifra e decifra testi con EasyCrypt usando la tua tastiera preferita.</string>
+    <string name="settings_intro">Cifra e decifra testi con D Crypt usando la tua tastiera preferita.</string>
     <string name="password_title">Password di cifratura</string>
     <string name="password_hint">Inserisci la password</string>
     <string name="password_show">Mostra password</string>
@@ -43,7 +43,7 @@
     <string name="clear">Svuota</string>
     <string name="clipboard_empty">Negli appunti non c\'è testo</string>
     <string name="howto_title">Come si usa</string>
-    <string name="howto_body">Scrivi o incolla un testo nella schermata principale: il risultato si aggiorna mentre scrivi. Scegli Cifra o Decifra e poi copia o condividi il risultato.\n\nDa un’altra app puoi condividere testo verso EasyCrypt oppure selezionarlo e scegliere Cifra o Decifra dal menu di selezione, anche sotto i tre puntini. Se il campo è modificabile puoi sostituire la selezione con il risultato.\n\nAlcune app non mostrano queste voci: usa Condividi oppure copia il testo e incollalo in EasyCrypt.</string>
+    <string name="howto_body">Scrivi o incolla un testo nella schermata principale: il risultato si aggiorna mentre scrivi. Scegli Cifra o Decifra e poi copia o condividi il risultato.\n\nDa un’altra app puoi condividere testo verso D Crypt oppure selezionarlo e scegliere Cifra o Decifra dal menu di selezione, anche sotto i tre puntini. Se il campo è modificabile puoi sostituire la selezione con il risultato.\n\nAlcune app non mostrano queste voci: usa Condividi oppure copia il testo e incollalo in D Crypt.</string>
     <string name="update_title">Aggiornamenti</string>
     <string name="update_installed">Versione installata: %1$s</string>
     <string name="update_check">Cerca aggiornamenti</string>
@@ -53,8 +53,8 @@
     <string name="update_install">Scarica e installa %1$s</string>
     <string name="update_downloading">Download in corso… %1$d%%</string>
     <string name="update_confirm">Conferma l\'installazione nella finestra di Android.</string>
-    <string name="update_permission">Consenti a EasyCrypt di installare app, poi torna qui e premi di nuovo il pulsante.</string>
+    <string name="update_permission">Consenti a D Crypt di installare app, poi torna qui e premi di nuovo il pulsante.</string>
     <string name="update_error">Aggiornamento non riuscito: %1$s</string>
     <string name="update_cancelled">Installazione annullata.</string>
-    <string name="update_note">Il controllo si collega a GitHub solo quando premi il pulsante e scarica l\'APK dall\'ultima release di EasyCrypt. Android chiede sempre conferma prima di installarlo.</string>
+    <string name="update_note">Il controllo si collega a GitHub solo quando premi il pulsante e scarica l\'APK dall\'ultima release di D Crypt. Android chiede sempre conferma prima di installarlo.</string>
 </resources>

@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="icon.png" width="128" alt="Icona di EasyCrypt">
+<img src="icon.png" width="128" alt="Icona di D Crypt">
 
-# EasyCrypt per Mac e PC
+# D Crypt per Mac e PC
 
 **Cifra e decifra i tuoi testi dal computer, con una finestra o con una scorciatoia.**
 
-Stessa cifratura di [EasyCrypt per Android](../EasyCryptKeyboardAndroid/README.md) e della web app
+Stessa cifratura di [D Crypt per Android](../EasyCryptKeyboardAndroid/README.md) e della web app
 EasyCrypt: ciò che cifri sul telefono lo leggi sul computer, e viceversa.
 
 </div>
@@ -21,7 +21,7 @@ EasyCrypt: ciò che cifri sul telefono lo leggi sul computer, e viceversa.
 2. Scegli **«Cifra»** o **«Decifra»**.
 3. Scrivi o incolla il testo: il risultato compare mentre scrivi. Con **«Copia»** lo metti negli appunti.
 
-Se incolli un testo cifrato, EasyCrypt lo riconosce e passa da solo a «Decifra».
+Se incolli un testo cifrato, D Crypt lo riconosce e passa da solo a «Decifra».
 
 ### Da qualsiasi programma, con una scorciatoia
 
@@ -33,19 +33,19 @@ decifrato) e **sostituito sul posto**. Gli appunti tornano poi com'erano.
 | Cifra la selezione | `⌃⌥⌘E` (Control + Opzione + Comando + E) | `Ctrl + Alt + Maiusc + E` |
 | Decifra la selezione | `⌃⌥⌘D` | `Ctrl + Alt + Maiusc + D` |
 
-EasyCrypt deve restare in esecuzione e avere la password inserita. Le scorciatoie funzionano anche con la finestra chiusa e la sola icona in background.
+D Crypt deve restare in esecuzione e avere la password inserita. Le scorciatoie funzionano anche con la finestra chiusa e la sola icona in background.
 
 > **Mac, la prima volta**: alla prima scorciatoia si aprono le Impostazioni in *Privacy e sicurezza ›
-> Accessibilità*. Attiva EasyCrypt (il sistema lo richiede per simulare copia e incolla), poi chiudi e riapri
+> Accessibilità*. Attiva D Crypt (il sistema lo richiede per simulare copia e incolla), poi chiudi e riapri
 > il programma.
 
 ### Icona nel tray o nella barra dei menu
 
-Puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), EasyCrypt resta attivo: conserva il testo e la password in memoria e continua a gestire le scorciatoie.
+Puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), D Crypt resta attivo: conserva il testo e la password in memoria e continua a gestire le scorciatoie.
 
-- **Windows**: clic sull’icona per riaprire la finestra; clic destro per il menu. Se l’icona è nascosta dal sistema, cercala tra le icone sotto la freccia del tray. Se avvii di nuovo EasyCrypt (dal desktop o dal menu Start) mentre è già attivo, si riapre la finestra esistente invece di una seconda copia.
+- **Windows**: clic sull’icona per riaprire la finestra; clic destro per il menu. Se l’icona è nascosta dal sistema, cercala tra le icone sotto la freccia del tray. Se avvii di nuovo D Crypt (dal desktop o dal menu Start) mentre è già attivo, si riapre la finestra esistente invece di una seconda copia.
 - **Mac**: clic sull’icona nella barra dei menu per aprire il menu. Con la finestra nascosta l’app non compare nel Dock.
-- **«Apri EasyCrypt»** riapre la finestra; **«Nascondi finestra»** la richiude; **«Esci»** termina il programma e rimuove l’icona. Puoi uscire anche dal pulsante nella finestra o con `⌘Q` su Mac.
+- **«Apri D Crypt»** riapre la finestra; **«Nascondi finestra»** la richiude; **«Esci»** termina il programma e rimuove l’icona. Puoi uscire anche dal pulsante nella finestra o con `⌘Q` su Mac.
 
 Su Windows la X attende che l’icona nel tray sia pronta, anche subito dopo l’avvio. Se non è possibile creare l’icona, la finestra resta accessibile: la X riprova a creare il tray e **«Esci»** termina il programma. Su Mac, senza icona, la chiusura termina il programma.
 
@@ -53,7 +53,7 @@ Su Windows la X attende che l’icona nel tray sia pronta, anche subito dopo l�
 
 - **Ricorda la password su questo computer** — viene salvata protetta dal sistema operativo. Senza la spunta
   resta in memoria solo finché il programma è aperto.
-- **Avvia EasyCrypt all’accesso al computer** — attiva o disattiva l’avvio automatico al login del tuo utente. Disattivato per impostazione predefinita; la modifica vale dal prossimo accesso. Se sposti l’app, disattiva e riattiva l’opzione dalla nuova posizione.
+- **Avvia D Crypt all’accesso al computer** — attiva o disattiva l’avvio automatico al login del tuo utente. Disattivato per impostazione predefinita; la modifica vale dal prossimo accesso. Se sposti l’app, disattiva e riattiva l’opzione dalla nuova posizione.
 - **Finestra sempre in primo piano** — comoda per tenerla accanto a una chat.
 
 ## Installazione
@@ -81,7 +81,7 @@ Note per il Mac:
 
 ### App che non richiede Python
 
-Per usare EasyCrypt su un computer senza Python si può creare un'app autonoma:
+Per usare D Crypt su un computer senza Python si può creare un'app autonoma:
 
 | | Script | Risultato |
 |---|---|---|

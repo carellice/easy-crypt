@@ -175,5 +175,5 @@ def notify(message):
     """Avviso che non toglie il fuoco al programma in uso (solo Mac)."""
     if MAC:
         text = message.replace('\\', '\\\\').replace('"', '\\"')
-        subprocess.Popen(['osascript', '-e', f'display notification "{text}" with title "EasyCrypt"'],
+        subprocess.Popen(['osascript', '-e', f'display notification "{text}" with title "D Crypt"'],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

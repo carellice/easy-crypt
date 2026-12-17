@@ -123,10 +123,10 @@ class _MacTray:
         if not self.status:
             raise OSError('Impossibile creare l’icona nella barra dei menu.')
         self.send(self.status, 'retain')
-        self.menu = self.send(self.send(self.cls('NSMenu'), 'alloc'), 'initWithTitle:', self.string('EasyCrypt'))
+        self.menu = self.send(self.send(self.cls('NSMenu'), 'alloc'), 'initWithTitle:', self.string('D Crypt'))
         target_class = self.objc.objc_allocateClassPair(self.cls('NSObject'), f'EasyCryptTray_{id(self):x}'.encode('ascii'), 0)
         if not target_class:
-            raise OSError('Impossibile creare il menu di EasyCrypt.')
+            raise OSError('Impossibile creare il menu di D Crypt.')
         action_type = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
         for selector, action in [('showEasyCrypt:', 'show'), ('hideEasyCrypt:', 'hide'), ('quitEasyCrypt:', 'quit')]:
             def callback(_self, _selector, _sender, action=action):
@@ -137,7 +137,7 @@ class _MacTray:
                 raise OSError('Impossibile registrare le azioni del menu.')
         self.objc.objc_registerClassPair(target_class)
         self.target = self.send(self.send(target_class, 'alloc'), 'init')
-        for title, selector in [('Apri EasyCrypt', 'showEasyCrypt:'), ('Nascondi finestra', 'hideEasyCrypt:'), ('Esci', 'quitEasyCrypt:')]:
+        for title, selector in [('Apri D Crypt', 'showEasyCrypt:'), ('Nascondi finestra', 'hideEasyCrypt:'), ('Esci', 'quitEasyCrypt:')]:
             if title == 'Esci':
                 self.send(self.menu, 'addItem:', self.send(self.cls('NSMenuItem'), 'separatorItem'))
             item = self.send(self.send(self.cls('NSMenuItem'), 'alloc'), 'initWithTitle:action:keyEquivalent:',
@@ -155,7 +155,7 @@ class _MacTray:
             self.send(button, 'setImage:', self.image, restype=None)
         else:
             self.send(button, 'setTitle:', self.string('EC'), restype=None)
-        self.send(button, 'setToolTip:', self.string('EasyCrypt'), restype=None)
+        self.send(button, 'setToolTip:', self.string('D Crypt'), restype=None)
         self.events.put(('ready', None))
 
     def set_window_visible(self, visible):
@@ -272,7 +272,7 @@ class _WindowsTray:
         def menu(hwnd):
             popup = user.CreatePopupMenu()
             try:
-                for item_id, title in [(1, 'Apri EasyCrypt'), (2, 'Nascondi finestra'), (3, 'Esci')]:
+                for item_id, title in [(1, 'Apri D Crypt'), (2, 'Nascondi finestra'), (3, 'Esci')]:
                     if item_id == 3:
                         user.AppendMenuW(popup, 0x0800, 0, None)  # MF_SEPARATOR
                     user.AppendMenuW(popup, 0, item_id, title)
@@ -314,7 +314,7 @@ class _WindowsTray:
             if not user.RegisterClassW(ctypes.byref(window_class)):
                 raise ctypes.WinError(ctypes.get_last_error())
             registered = True
-            self.hwnd = user.CreateWindowExW(0, name, 'EasyCrypt', 0, 0, 0, 0, 0, None, None, instance, None)
+            self.hwnd = user.CreateWindowExW(0, name, 'D Crypt', 0, 0, 0, 0, 0, None, None, instance, None)
             if not self.hwnd:
                 raise ctypes.WinError(ctypes.get_last_error())
             icon = user.LoadImageW(None, self.icon_path, 1, 0, 0, 0x0010 | 0x0040)
@@ -326,7 +326,7 @@ class _WindowsTray:
             notification.flags = 1 | 2 | 4  # NIF_MESSAGE | NIF_ICON | NIF_TIP
             notification.callback = callback_message
             notification.icon = icon
-            notification.tip = 'EasyCrypt'
+            notification.tip = 'D Crypt'
             if self.stopping.is_set():
                 return
             add_icon()

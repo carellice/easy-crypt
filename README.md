@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="EasyCrypt-Mac-PC/icon.png" width="128" alt="Icona di EasyCrypt">
+<img src="EasyCrypt-Mac-PC/icon.png" width="128" alt="Icona di D Crypt">
 
-# EasyCrypt
+# D Crypt
 
 **Scrivi messaggi che può leggere solo chi conosce la tua password.**
 
@@ -14,7 +14,7 @@ Su Android, Mac e PC è un’app per cifrare e decifrare testi: stessa cifratura
 
 ## Che cos'è
 
-EasyCrypt trasforma un testo normale in un testo cifrato da incollare in qualsiasi chat, email o nota, e fa il
+D Crypt trasforma un testo normale in un testo cifrato da incollare in qualsiasi chat, email o nota, e fa il
 percorso inverso per chi conosce la password.
 
 ```

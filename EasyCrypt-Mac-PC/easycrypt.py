@@ -37,7 +37,7 @@ class App:
         self.closing = False
         self.tray = tray.Tray(resource("icon.png"), resource("icon.ico"))
 
-        root.title('EasyCrypt')
+        root.title('D Crypt')
         root.geometry('680x780')
         root.minsize(460, 560)
         try:
@@ -73,7 +73,7 @@ class App:
             ttk.Label(header, image=self.logo).pack(side='left', padx=(0, 14))
         titles = ttk.Frame(header)
         titles.pack(side='left', fill='x', expand=True)
-        ttk.Label(titles, text='EasyCrypt', style='Title.TLabel').pack(anchor='w')
+        ttk.Label(titles, text='D Crypt', style='Title.TLabel').pack(anchor='w')
         ttk.Label(titles, text='Cifra e decifra i tuoi testi. Compatibile con l’app Android e la web app.',
                   style='Muted.TLabel').pack(anchor='w')
 
@@ -107,7 +107,7 @@ class App:
                 self.at_login.set(startup.enabled())
             except OSError:
                 pass
-            ttk.Checkbutton(options, text='Avvia EasyCrypt all’accesso al computer', variable=self.at_login,
+            ttk.Checkbutton(options, text='Avvia D Crypt all’accesso al computer', variable=self.at_login,
                             command=self.toggle_startup).grid(row=1, column=0, columnspan=2, sticky='w', pady=(6, 0))
 
         # Cifra / Decifra
@@ -151,7 +151,7 @@ class App:
                         f'{hotkeys.LABELS[hotkeys.DECRYPT]} per decifrarlo. Viene sostituito sul posto. '
                         'Le scorciatoie funzionano anche con la finestra chiusa e l’icona in background.')
             else:
-                hint = 'Scorciatoie non disponibili: sono già usate da un altro programma o da un\'altra copia di EasyCrypt.'
+                hint = 'Scorciatoie non disponibili: sono già usate da un altro programma o da un\'altra copia di D Crypt.'
             hint_label = ttk.Label(frame, text=hint, style='Muted.TLabel', justify='left')
             hint_label.grid(row=10, column=0, sticky='ew', pady=(10, 0))
             frame.bind('<Configure>', lambda event: hint_label.configure(wraplength=event.width - 44))
@@ -280,7 +280,7 @@ class App:
             self.at_login.set(not requested)
             self.set_status(f'Impossibile modificare l’avvio automatico: {error}', error=True)
         else:
-            self.set_status('EasyCrypt si avvierà al prossimo accesso.' if requested
+            self.set_status('D Crypt si avvierà al prossimo accesso.' if requested
                             else 'Avvio automatico disattivato.')
 
     def toggle_visible(self):
@@ -384,12 +384,12 @@ class App:
         if self.busy:
             return
         if not self.password.get():
-            return self.report('Inserisci prima la password in EasyCrypt.')
+            return self.report('Inserisci prima la password in D Crypt.')
         if not hotkeys.can_send_keys():
             if not self.asked_permission:
                 self.asked_permission = True
                 hotkeys.open_permission_settings()
-            return self.report('Consenti a EasyCrypt il controllo del computer in Impostazioni › Privacy e sicurezza › '
+            return self.report('Consenti a D Crypt il controllo del computer in Impostazioni › Privacy e sicurezza › '
                                'Accessibilità, poi riprova.')
         self.busy = True
         self.wait_release(action, 50)
