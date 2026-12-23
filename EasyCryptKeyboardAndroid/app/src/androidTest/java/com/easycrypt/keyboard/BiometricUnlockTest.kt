@@ -3,7 +3,7 @@ package com.easycrypt.keyboard
 import android.content.Context
 import android.content.Intent
 import android.view.View
-import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import androidx.biometric.BiometricManager
@@ -36,10 +36,10 @@ class BiometricUnlockTest {
 
     @Test fun enableAndDisableRequireSuccessfulAuthentication() {
         ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
-            scenario.onActivity { it.findViewById<CheckBox>(R.id.biometric_lock).performClick() }
-            await(scenario) { AppLock(it).enabled && it.findViewById<CheckBox>(R.id.biometric_lock).isChecked }
-            scenario.onActivity { it.findViewById<CheckBox>(R.id.biometric_lock).performClick() }
-            await(scenario) { !AppLock(it).enabled && !it.findViewById<CheckBox>(R.id.biometric_lock).isChecked }
+            scenario.onActivity { it.findViewById<CompoundButton>(R.id.biometric_lock).performClick() }
+            await(scenario) { AppLock(it).enabled && it.findViewById<CompoundButton>(R.id.biometric_lock).isChecked }
+            scenario.onActivity { it.findViewById<CompoundButton>(R.id.biometric_lock).performClick() }
+            await(scenario) { !AppLock(it).enabled && !it.findViewById<CompoundButton>(R.id.biometric_lock).isChecked }
         }
     }
 

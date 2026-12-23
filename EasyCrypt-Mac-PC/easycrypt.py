@@ -4,19 +4,20 @@
 Stessa cifratura di EasyCrypt (Android) e della web app EasyCrypt. Serve solo Python con tkinter.
 """
 import os
+import random
+import string
 import subprocess
 import sys
 import tkinter as tk
-from tkinter import ttk
 
 import easycrypt_core
 import hotkeys
 import password_store
 import startup
 import tray
+import ui
 
-ACCENT = '#1a73e8'
-ERROR = '#d93025'
+NOISE = string.ascii_letters + string.digits + '+/'
 MAC = sys.platform == 'darwin'
 UTF8 = dict(os.environ, LANG='en_US.UTF-8')  # pbcopy e pbpaste scambiano il testo in UTF-8
 
@@ -38,132 +39,66 @@ class App:
         self.tray = tray.Tray(resource("icon.png"), resource("icon.ico"))
 
         root.title('D Crypt')
-        root.geometry('680x780')
-        root.minsize(460, 560)
+        # Su Windows i pixel seguono la scala dello schermo; su Mac ci pensa il sistema.
+        zoom = 1 if MAC else root.winfo_fpixels('1i') / 96
+        self.px = px = lambda value: round(value * zoom)
+        root.geometry(f'{px(980)}x{px(660)}')
+        root.minsize(px(460), px(660))
         try:
             self.icon = tk.PhotoImage(file=resource('icon.png'))
             root.iconphoto(True, self.icon)
         except tk.TclError:
             self.icon = None
 
-        style = ttk.Style()
-        if not MAC and 'vista' not in style.theme_names():
-            style.theme_use('clam')
-        base = ('Helvetica Neue', 13) if MAC else ('Segoe UI', 10)
-        mono = ('Menlo', 12) if MAC else ('Consolas', 10)
-        style.configure('Title.TLabel', font=(base[0], base[1] + 9, 'bold'))
-        style.configure('Head.TLabel', font=(base[0], base[1], 'bold'))
-        style.configure('Muted.TLabel', foreground='gray50')
+        family = ui.pick_font(root, 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue')
+        display = ui.pick_font(root, 'Segoe UI Variable Display', 'Segoe UI', 'Helvetica Neue')
+        mono = ui.pick_font(root, 'Cascadia Mono', 'Menlo', 'Consolas', 'Courier')
+        size = 13 if MAC else 10
+        self.fonts = dict(body=(family, size), strong=(family, size + 1, 'bold'), title=(display, size + 10, 'bold'),
+                          brand=(display, size + 5, 'bold'), clear=(display, size + 7), cipher=(mono, size + 2))
+        self.palette = ui.LIGHT
+        self.dark = None
 
         self.password = tk.StringVar(value=password_store.load())
         self.remember = tk.BooleanVar(value=bool(self.password.get()))
         self.visible = tk.BooleanVar(value=False)
         self.encrypt = tk.BooleanVar(value=True)
         self.on_top = tk.BooleanVar(value=False)
-
-        frame = ttk.Frame(root, padding=20)
-        frame.pack(fill='both', expand=True)
-        frame.columnconfigure(0, weight=1)
-
-        # Intestazione
-        header = ttk.Frame(frame)
-        header.grid(row=0, column=0, sticky='ew')
-        if self.icon:
-            self.logo = self.icon.subsample(max(1, self.icon.width() // 52))
-            ttk.Label(header, image=self.logo).pack(side='left', padx=(0, 14))
-        titles = ttk.Frame(header)
-        titles.pack(side='left', fill='x', expand=True)
-        ttk.Label(titles, text='D Crypt', style='Title.TLabel').pack(anchor='w')
-        ttk.Label(titles, text='Cifra e decifra i tuoi testi. Compatibile con l’app Android e la web app.',
-                  style='Muted.TLabel').pack(anchor='w')
-
-        controls = ttk.Frame(frame)
-        controls.grid(row=11, column=0, sticky='ew', pady=(10, 0))
-        self.hide_button = ttk.Button(controls, text='Nascondi nella barra dei menu' if MAC else 'Minimizza nel tray',
-                                      command=self.hide_window, state='disabled')
-        self.hide_button.pack(side='left')
-        ttk.Button(controls, text='Esci', command=self.quit).pack(side='right')
-
-        # Password
-        ttk.Label(frame, text='Password', style='Head.TLabel').grid(row=1, column=0, sticky='w', pady=(18, 4))
-        row = ttk.Frame(frame)
-        row.grid(row=2, column=0, sticky='ew')
-        row.columnconfigure(0, weight=1)
-        self.password_entry = ttk.Entry(row, textvariable=self.password, show='•', font=base)
-        self.password_entry.grid(row=0, column=0, sticky='ew')
-        ttk.Checkbutton(row, text='Mostra', variable=self.visible, command=self.toggle_visible).grid(row=0, column=1, padx=(10, 0))
-        options = ttk.Frame(frame)
-        options.grid(row=3, column=0, sticky='ew', pady=(6, 0))
-        options.columnconfigure(0, weight=1)
-        if password_store.available():
-            ttk.Checkbutton(options, text='Ricorda la password su questo computer', variable=self.remember,
-                            command=self.store_password).grid(row=0, column=0, sticky='w')
-        ttk.Checkbutton(options, text='Finestra sempre in primo piano', variable=self.on_top,
-                        command=lambda: root.attributes('-topmost', self.on_top.get())).grid(row=0, column=1, sticky='e')
-
-        if startup.available():
-            self.at_login = tk.BooleanVar(value=False)
-            try:
-                self.at_login.set(startup.enabled())
-            except OSError:
-                pass
-            ttk.Checkbutton(options, text='Avvia D Crypt all’accesso al computer', variable=self.at_login,
-                            command=self.toggle_startup).grid(row=1, column=0, columnspan=2, sticky='w', pady=(6, 0))
-
-        # Cifra / Decifra
-        modes = ttk.Frame(frame)
-        modes.grid(row=4, column=0, sticky='ew', pady=(18, 0))
-        modes.columnconfigure((0, 1), weight=1, uniform='mode')
-        ttk.Radiobutton(modes, text='Cifra', variable=self.encrypt, value=True, command=self.set_mode,
-                        style='Toolbutton').grid(row=0, column=0, sticky='ew', ipady=5)
-        ttk.Radiobutton(modes, text='Decifra', variable=self.encrypt, value=False, command=self.set_mode,
-                        style='Toolbutton').grid(row=0, column=1, sticky='ew', ipady=5)
-
-        # Testo
-        head = ttk.Frame(frame)
-        head.grid(row=5, column=0, sticky='ew', pady=(16, 4))
-        self.input_label = ttk.Label(head, style='Head.TLabel')
-        self.input_label.pack(side='left')
-        ttk.Button(head, text='Svuota', command=self.clear).pack(side='right')
-        ttk.Button(head, text='Incolla', command=self.paste).pack(side='right', padx=(0, 6))
-        self.input = self.text_box(frame, row=6, font=base)
-        self.input.focus_set()
-
-        # Risultato
-        head = ttk.Frame(frame)
-        head.grid(row=7, column=0, sticky='ew', pady=(16, 4))
-        self.output_label = ttk.Label(head, style='Head.TLabel')
-        self.output_label.pack(side='left')
-        self.copy_button = ttk.Button(head, text='Copia', command=self.copy, state='disabled')
-        self.copy_button.pack(side='right')
-        self.output = self.text_box(frame, row=8, font=mono)
-        self.output.configure(state='disabled')
-        self.fonts = (base, mono)
-
-        self.status = ttk.Label(frame, text='', style='Muted.TLabel')
-        self.status.grid(row=9, column=0, sticky='w', pady=(8, 0))
-        # Scorciatoie da qualsiasi programma
+        self.at_login = tk.BooleanVar(value=False)
         self.busy = False
         self.asked_permission = False
-        if hotkeys.available:
-            if hotkeys.start(root, self.hotkey):
-                hint = (f'Da qualsiasi programma: seleziona un testo e premi {hotkeys.LABELS[hotkeys.ENCRYPT]} per cifrarlo o '
-                        f'{hotkeys.LABELS[hotkeys.DECRYPT]} per decifrarlo. Viene sostituito sul posto. '
-                        'Le scorciatoie funzionano anche con la finestra chiusa e l’icona in background.')
-            else:
-                hint = 'Scorciatoie non disponibili: sono già usate da un altro programma o da un\'altra copia di D Crypt.'
-            hint_label = ttk.Label(frame, text=hint, style='Muted.TLabel', justify='left')
-            hint_label.grid(row=10, column=0, sticky='ew', pady=(10, 0))
-            frame.bind('<Configure>', lambda event: hint_label.configure(wraplength=event.width - 44))
-        frame.rowconfigure(6, weight=1)
-        frame.rowconfigure(8, weight=1)
+        self.position = 0.0  # 0 il risultato è cifrato, 1 è cifrato il testo di partenza
+        self.settings_open = False
+        self.failed = False
+        self.wide = True
+        self.travelling = False
+        self.action_place = (0, 0, px(300))
+        self.status_kind = 'soft'
+        self.field_width = px(300)
 
-        self.password.trace_add('write', lambda *_: (self.store_password(), self.schedule()))
+        self.block = ui.Block(root, px)
+        self.block.place(x=0, y=0, relwidth=1, relheight=1)
+        self.slide = ui.Glide(self.block)
+        self.reveal = ui.Glide(self.block)
+        self.travel = ui.Glide(self.block)
+        self.build_editor()
+        self.build_settings()
+        self.shortcuts = hotkeys.available and hotkeys.start(root, self.hotkey)
+        self.shortcut_text.configure(text=self.shortcut_help())
+
+        self.password.trace_add('write', lambda *_: (self.store_password(), self.show_password_state(), self.schedule()))
         self.input.bind('<<Modified>>', self.modified)
         self.input.bind('<<Paste>>', self.pasted)
+        self.block.bind('<Configure>', lambda event: self.arrange())
+        self.sheet.bind('<Configure>', lambda event: self.arrange_settings())
+        root.bind('<FocusIn>', self.follow_theme, add='+')
+        root.bind('<Escape>', lambda event: self.close_settings())
+        self.follow_theme()
         self.set_mode()
-        if not self.password.get():
-            self.password_entry.focus_set()
+        if self.password.get():
+            self.input.focus_set()
+        else:
+            root.after(300, self.open_settings)
         root.protocol('WM_DELETE_WINDOW', self.close_window)
         root.bind('<Unmap>', self.minimized, add='+')
         if MAC:
@@ -171,6 +106,285 @@ class App:
             root.createcommand('tk::mac::ReopenApplication', self.show_window)
         self.start_tray()
         self.poll_tray()
+
+    # --- Costruzione ---
+
+    def build_editor(self):
+        px, fonts, block = self.px, self.fonts, self.block
+        pill = lambda text, command: ui.Pill(block, text, command, fonts['strong'], px)
+        self.seal = tk.Label(block, borderwidth=0)
+        self.brand = tk.Label(block, text='D Crypt', font=fonts['brand'], borderwidth=0)
+        self.input = self.text_box(fonts['clear'])
+        self.hint = tk.Label(block, font=fonts['clear'], borderwidth=0, anchor='nw', justify='left', cursor='xterm')
+        self.hint.bind('<Button-1>', lambda event: self.input.focus_set())
+        self.paste_button = pill('Incolla', self.paste)
+        self.clear_button = pill('Svuota', self.clear)
+        self.modes = ui.ModeSwitch(block, ('Cifra', 'Decifra'), self.choose_mode, fonts['strong'], px)
+        self.settings_button = pill('Impostazioni', self.open_settings)
+        self.output = self.text_box(fonts['cipher'])
+        self.output.configure(state='disabled')
+        self.message = tk.Label(block, font=fonts['strong'][:2], borderwidth=0, anchor='nw', justify='left')
+        self.copy_button = pill('Copia', self.copy)
+        self.copy_button.configure(state='disabled')
+        self.fix_button = pill('Imposta la password', self.open_settings)
+        self.status = tk.Label(block, font=fonts['body'], borderwidth=0, anchor='w', justify='left')
+
+    def text_box(self, font):
+        text = tk.Text(self.block, height=2, width=10, wrap='word', font=font, undo=True, relief='flat', borderwidth=0,
+                       highlightthickness=0, padx=0, pady=0, spacing2=self.px(3), spacing3=self.px(3))
+        text.scroll = ui.Scroll(self.block, text, self.px)
+        return text
+
+    def build_settings(self):
+        px, fonts = self.px, self.fonts
+        self.sheet = ui.Block(self.root, px)
+        left = self.password_side = tk.Frame(self.sheet)
+        self.password_seal = tk.Label(left, borderwidth=0)
+        self.password_title = tk.Label(left, font=fonts['title'], borderwidth=0, anchor='w')
+        self.password_note = tk.Label(left, font=fonts['body'], borderwidth=0, anchor='w', justify='left',
+                                      text='Chi riceve i tuoi messaggi deve usare la stessa. Resta su questo computer.')
+        self.password_field = tk.Label(left, borderwidth=0)
+        self.password_entry = tk.Entry(self.password_field, textvariable=self.password, show='•', font=fonts['strong'][:2],
+                                       relief='flat', borderwidth=0, highlightthickness=0)
+        self.password_entry.bind('<Return>', lambda event: self.close_settings())
+        self.show_toggle = ui.Toggle(left, 'Mostra', self.visible, self.toggle_visible, fonts['body'], px)
+        self.remember_toggle = ui.Toggle(left, 'Ricorda su questo computer', self.remember, self.store_password, fonts['body'], px)
+        self.done_button = ui.Pill(left, 'Torna al testo', self.close_settings, fonts['strong'], px)
+        self.password_seal.pack(anchor='w')
+        self.password_title.pack(anchor='w', fill='x', pady=(px(10), 0))
+        self.password_note.pack(anchor='w', fill='x', pady=(px(2), px(12)))
+        self.password_field.pack(anchor='w', fill='x')
+        self.show_toggle.pack(anchor='w', pady=(px(10), 0))
+        if password_store.available():
+            self.remember_toggle.pack(anchor='w', pady=(px(4), 0))
+        self.done_button.pack(anchor='w', pady=(px(14), 0))
+
+        right = self.options_side = tk.Frame(self.sheet)
+        self.options = [ui.Toggle(right, 'Finestra sempre in primo piano', self.on_top,
+                                  lambda: self.root.attributes('-topmost', self.on_top.get()), fonts['body'], px)]
+        if startup.available():
+            try:
+                self.at_login.set(startup.enabled())
+            except OSError:
+                pass
+            self.options.append(ui.Toggle(right, 'Avvia D Crypt all’accesso al computer', self.at_login,
+                                          self.toggle_startup, fonts['body'], px))
+        self.settings_status = tk.Label(right, font=fonts['body'], borderwidth=0, anchor='w', justify='left')
+        self.shortcut_title = tk.Label(right, text='Da qualsiasi programma', font=fonts['brand'], borderwidth=0, anchor='w')
+        self.shortcut_text = tk.Label(right, font=fonts['body'], borderwidth=0, anchor='w', justify='left')
+        self.background_title = tk.Label(right, text='In background', font=fonts['brand'], borderwidth=0, anchor='w')
+        self.background_text = tk.Label(right, font=fonts['body'], borderwidth=0, anchor='w', justify='left',
+                                        text='Chiudendo la finestra D Crypt resta attivo e le scorciatoie continuano a funzionare.')
+        self.background_buttons = tk.Frame(right)
+        self.hide_button = ui.Pill(self.background_buttons, 'Nascondi nella barra dei menu' if MAC else 'Minimizza nel tray',
+                                   self.hide_window, fonts['strong'], px)
+        self.hide_button.configure(state='disabled')
+        self.quit_button = ui.Pill(self.background_buttons, 'Esci', self.quit, fonts['strong'], px)
+        for toggle in self.options:
+            toggle.pack(anchor='w', pady=(0, px(6)))
+        self.settings_status.pack(anchor='w', fill='x')
+        self.shortcut_title.pack(anchor='w', pady=(px(8), px(4)))
+        self.shortcut_text.pack(anchor='w', fill='x')
+        self.background_title.pack(anchor='w', pady=(px(20), px(4)))
+        self.background_text.pack(anchor='w', fill='x')
+        self.background_buttons.pack(anchor='w', pady=(px(10), 0))
+        self.hide_button.pack(side='left')
+        self.quit_button.pack(side='left', padx=(px(8), 0))
+
+    def shortcut_help(self):
+        if self.shortcuts:
+            return (f'Seleziona un testo e premi {hotkeys.LABELS[hotkeys.ENCRYPT]} per cifrarlo o '
+                    f'{hotkeys.LABELS[hotkeys.DECRYPT]} per decifrarlo: viene sostituito sul posto.')
+        if hotkeys.available:
+            return 'Scorciatoie non disponibili: sono già usate da un altro programma o da un’altra copia di D Crypt.'
+        return 'Scorciatoie non disponibili su questo sistema.'
+
+    # --- Disposizione e colori ---
+
+    def arrange(self):
+        """Affiancati se c'è spazio, altrimenti uno sopra l'altro come sul telefono."""
+        px, block = self.px, self.block
+        width, height = block.winfo_width(), block.winfo_height()
+        if width < 10:
+            return
+        edge, bar, wide = px(28), px(44), width >= px(720)
+        self.wide = wide
+        self.move_block()
+        seam = width // 2 if wide else round(height * .48)
+        pane = (seam if wide else width) - 2 * edge
+        modes = self.modes.winfo_reqheight()
+        self.seal.place(x=edge, y=px(24), height=px(36), width=px(36))
+        self.brand.place(x=edge + px(46), y=px(24), height=px(36))
+        top = px(24) + px(36) + px(20)
+        if wide:
+            self.modes.place(x=edge, y=height - edge - modes)
+            input_bottom = height - edge - modes - px(20)
+            self.clear_button.place(x=seam - edge, y=height - edge - modes // 2, anchor='e')
+            self.settings_button.place(x=width - edge, y=px(42), anchor='e')
+            left, output_top, output_bottom = seam + edge, top, height - edge - modes - px(20)
+        else:
+            self.modes.place(x=edge, y=seam - modes // 2)
+            input_bottom = seam - modes // 2 - px(10)
+            # La curva della D passa a destra del selettore: «Svuota» sta in alto con gli altri pulsanti.
+            self.clear_button.place(x=width - edge - self.settings_button.winfo_reqwidth() - px(8), y=px(42), anchor='e')
+            self.settings_button.place(x=width - edge, y=px(42), anchor='e')
+            left, output_top, output_bottom = edge, seam + modes // 2 + px(16), height - edge - bar - px(12)
+        self.place_text(self.input, edge, top, pane, input_bottom - top)
+        self.hint.place(x=edge, y=top, width=pane)
+        self.hint.configure(wraplength=pane)
+        self.paste_button.place(x=edge - 2, y=top + px(72))
+        self.place_text(self.output, left, output_top, pane, output_bottom - output_top)
+        self.message.place(x=left, y=output_top, width=pane)
+        self.message.configure(wraplength=pane)
+        self.action_place = left, height - edge - bar // 2, pane
+        self.show_input_state()
+        self.show_output_state()
+        if self.travelling:
+            self.hide_texts()
+        block.after_idle(self.paint)  # le posizioni nuove valgono dal prossimo giro
+
+    def place_text(self, text, x, y, width, height):
+        text.place(x=x, y=y, width=width - self.px(14), height=height)
+        text.scroll.place(x=x + width - self.px(6), y=y, height=height)
+
+    def move_block(self):
+        """Indaco dalla parte del testo cifrato; il raggio in più resta fuori dalla finestra."""
+        width, height, radius = self.block.winfo_width(), self.block.winfo_height(), self.block.radius
+        if self.wide:
+            seam = width // 2
+            self.block.place_block(ui.lerp(seam, 0, self.position), 0, ui.lerp(width + radius, seam, self.position), height)
+        else:
+            seam = round(height * .48)
+            self.block.place_block(0, ui.lerp(seam, -radius, self.position), width, ui.lerp(height + radius, seam, self.position))
+
+    def arrange_settings(self):
+        px, sheet = self.px, self.sheet
+        width, height, edge = sheet.winfo_width(), sheet.winfo_height(), px(28)
+        if width < 10:
+            return
+        if width >= px(720):
+            half = width // 2
+            sheet.place_block(0, 0, half, height)
+            self.password_seal.pack(anchor='w', before=self.password_title)
+            self.password_side.place(x=edge, y=height // 2, width=half - edge - px(64), anchor='w')
+            self.options_side.place(x=half + edge, y=height // 2, width=half - 2 * edge, anchor='w')
+            columns = half - edge - px(64), half - 2 * edge
+        else:
+            self.password_seal.pack_forget()  # in altezza serve lo spazio per tutte le opzioni
+            self.root.update_idletasks()
+            bottom = self.password_side.winfo_reqheight() + px(36)
+            sheet.place_block(0, 0, width - px(16), bottom)
+            self.password_side.place(x=edge, y=px(18), width=width - edge - px(64), anchor='nw')
+            self.options_side.place(x=edge, y=bottom + px(16), width=width - 2 * edge, anchor='nw')
+            columns = width - edge - px(64), width - 2 * edge
+        self.password_note.configure(wraplength=columns[0])
+        for label in (self.settings_status, self.shortcut_text, self.background_text):
+            label.configure(wraplength=columns[1])
+        self.field_width = columns[0]
+        self.password_entry.place(x=px(16), rely=.5, width=columns[0] - px(44), anchor='w')
+        self.password_entry.after_idle(self.password_entry.xview_moveto, 0)
+        self.paint_field()
+
+    def paint_field(self):
+        self.field_image = ui.d_shape(self.field_width, self.px(44), self.palette['cipher_tonal'], self.px(9), self.px(22))
+        self.password_field.configure(image=self.field_image)
+
+    def follow_theme(self, _event=None):
+        dark = ui.dark_mode()
+        if dark == self.dark:
+            return
+        self.dark = dark
+        self.palette = ui.DARK if dark else ui.LIGHT
+        ui.dark_title_bar(self.root, dark)
+        self.paint_settings()
+        self.paint()
+
+    def paint(self):
+        """Ogni elemento prende i colori di ciò che ha sotto, anche mentre il blocco si sposta."""
+        p, block = self.palette, self.block
+        block.paint(p) if block.color != p['cipher'] or block.cget('background') != p['paper'] else None
+
+        def on(widget):
+            return block.under(widget.winfo_x() + widget.winfo_width() / 2, widget.winfo_y() + widget.winfo_height() / 2)
+
+        def label(widget, color, cipher_color):
+            cipher = on(widget)
+            widget.configure(background=p['cipher' if cipher else 'paper'], foreground=p[cipher_color if cipher else color])
+
+        def pill(widget, main):
+            if on(widget):
+                colors = ('on_cipher', 'cipher', 'cipher') if main else ('cipher_tonal', 'on_cipher', 'cipher')
+            else:
+                colors = ('cipher', 'on_cipher', 'paper') if main else ('tonal', 'ink', 'paper')
+            widget.paint(*(p[name] for name in colors))
+
+        top = self.position > .5
+        self.seal_image = ui.lock(self.px(36), p['cipher' if top else 'paper'], p['on_cipher' if top else 'cipher'],
+                                  round(self.position * 6) / 6, p['on_cipher' if top else 'cipher'])
+        self.seal.configure(image=self.seal_image, background=p['cipher' if top else 'paper'])
+        label(self.brand, 'ink', 'on_cipher')
+        label(self.hint, 'soft', 'on_cipher_soft')
+        label(self.message, 'danger' if self.failed else 'soft', 'danger_on_cipher' if self.failed else 'on_cipher_soft')
+        label(self.status, self.status_kind, 'danger_on_cipher' if self.status_kind == 'danger' else 'on_cipher_soft')
+        for text, cipher in ((self.input, top), (self.output, not top)):
+            text.configure(background=p['cipher' if cipher else 'paper'], foreground=p['on_cipher' if cipher else 'ink'],
+                           insertbackground=p['on_cipher' if cipher else 'cipher'],
+                           selectbackground=p['cipher_select' if cipher else 'select'],
+                           selectforeground=p['on_cipher' if cipher else 'ink'])
+            text.scroll.paint(p['on_cipher_soft' if cipher else 'soft'], p['cipher' if cipher else 'paper'])
+        for widget in (self.copy_button, self.fix_button):
+            pill(widget, True)
+        for widget in (self.paste_button, self.clear_button, self.settings_button):
+            pill(widget, False)
+        x, y, height = self.modes.winfo_x() + 1, self.modes.winfo_y(), self.modes.winfo_height()
+        self.modes.paint(p, *(p['cipher' if block.under(x, y + height * part) else 'paper'] for part in (.25, .75)))
+
+    def paint_settings(self):
+        p = self.palette
+        self.sheet.paint(p)
+        self.password_side.configure(background=p['cipher'])
+        for widget in (self.options_side, self.background_buttons):
+            widget.configure(background=p['paper'])
+        self.password_title.configure(background=p['cipher'], foreground=p['on_cipher'])
+        self.password_note.configure(background=p['cipher'], foreground=p['on_cipher_soft'])
+        self.password_field.configure(background=p['cipher'])
+        self.password_entry.configure(background=p['cipher_tonal'], foreground=p['on_cipher'], insertbackground=p['on_cipher'],
+                                      selectbackground=p['on_cipher'], selectforeground=p['cipher'])
+        for toggle in (self.show_toggle, self.remember_toggle):
+            toggle.paint(p['on_cipher'], p['cipher'], p['cipher_tonal'], p['on_cipher'], p['on_cipher'], p['cipher'])
+        for toggle in self.options:
+            toggle.paint(p['cipher'], p['on_cipher'], p['tonal'], p['soft'], p['ink'], p['paper'])
+        for title in (self.shortcut_title, self.background_title):
+            title.configure(background=p['paper'], foreground=p['ink'])
+        for text in (self.shortcut_text, self.background_text, self.settings_status):
+            text.configure(background=p['paper'], foreground=p['soft'])
+        self.done_button.paint(p['on_cipher'], p['cipher'], p['cipher'])
+        self.hide_button.paint(p['tonal'], p['ink'], p['paper'])
+        self.quit_button.paint(p['tonal'], p['ink'], p['paper'])
+        self.show_password_state()
+
+    def show_password_state(self):
+        p, missing = self.palette, not self.password.get()
+        self.password_title.configure(text='Manca la password' if missing else 'Password impostata')
+        self.password_image = ui.lock(self.px(60), p['cipher'], p['on_cipher'], float(missing), p['on_cipher'])
+        self.password_seal.configure(image=self.password_image, background=p['cipher'])
+
+    def open_settings(self):
+        if self.settings_open:
+            return
+        self.settings_open = True
+        self.settings_status.configure(text='')
+        self.sheet.place(relx=1, y=0, relwidth=1, relheight=1)
+        tk.Misc.lift(self.sheet)
+        self.password_entry.focus_set()
+        self.slide.run(300, lambda fraction: self.sheet.place_configure(relx=1 - fraction))
+
+    def close_settings(self):
+        if not self.settings_open:
+            return
+        self.settings_open = False
+        self.input.focus_set()
+        self.slide.run(260, lambda fraction: self.sheet.place_configure(relx=fraction), self.sheet.place_forget)
 
     def start_tray(self):
         self.tray_starting = True
@@ -181,19 +395,6 @@ class App:
             self.hide_when_ready = False
             self.tray.stop()
             self.set_status(f'Icona in background non disponibile: {error}', error=True)
-
-    def text_box(self, parent, row, font):
-        holder = ttk.Frame(parent)
-        holder.grid(row=row, column=0, sticky='nsew')
-        holder.columnconfigure(0, weight=1)
-        holder.rowconfigure(0, weight=1)
-        text = tk.Text(holder, height=6, wrap='word', font=font, undo=True, relief='solid', borderwidth=1,
-                       highlightthickness=0, padx=8, pady=8)
-        scroll = ttk.Scrollbar(holder, command=text.yview)
-        text.configure(yscrollcommand=scroll.set)
-        text.grid(row=0, column=0, sticky='nsew')
-        scroll.grid(row=0, column=1, sticky='ns')
-        return text
 
     # --- Azioni ---
 
@@ -278,10 +479,11 @@ class App:
             startup.set_enabled(requested)
         except OSError as error:
             self.at_login.set(not requested)
-            self.set_status(f'Impossibile modificare l’avvio automatico: {error}', error=True)
+            self.settings_status.configure(text=f'Impossibile modificare l’avvio automatico: {error}',
+                                           foreground=self.palette['danger'])
         else:
-            self.set_status('D Crypt si avvierà al prossimo accesso.' if requested
-                            else 'Avvio automatico disattivato.')
+            self.settings_status.configure(text='D Crypt si avvierà al prossimo accesso.' if requested
+                                           else 'Avvio automatico disattivato.', foreground=self.palette['soft'])
 
     def toggle_visible(self):
         self.password_entry.configure(show='' if self.visible.get() else '•')
@@ -292,17 +494,54 @@ class App:
         else:
             password_store.forget()
 
+    def choose_mode(self, encrypt):
+        if encrypt == self.encrypt.get():
+            return
+        # Il messaggio segue il blocco: il risultato diventa il nuovo testo di partenza.
+        swapped = self.result
+        self.encrypt.set(encrypt)
+        if swapped and (encrypt or not easycrypt_core.looks_encrypted(self.input.get('1.0', 'end-1c'))):
+            self.input.delete('1.0', 'end')
+            self.input.insert('1.0', swapped)
+            self.input.edit_modified(False)
+        self.set_mode()
+
     def set_mode(self):
         encrypt = self.encrypt.get()
-        self.input_label.configure(text='Testo da cifrare' if encrypt else 'Testo da decifrare')
-        self.output_label.configure(text='Testo cifrato' if encrypt else 'Testo decifrato')
-        base, mono = self.fonts
-        self.output.configure(font=mono if encrypt else base, foreground=ACCENT if encrypt else self.input.cget('foreground'))
+        self.hint.configure(text='Scrivi il messaggio da cifrare' if encrypt else 'Incolla il testo cifrato')
+        self.input.configure(font=self.fonts['clear' if encrypt else 'cipher'])
+        self.output.configure(font=self.fonts['cipher' if encrypt else 'clear'])
+        self.modes.move(encrypt)
         self.update()
+        start, end = self.position, 0.0 if encrypt else 1.0
+        if start == end:
+            return
+
+        def step(fraction):
+            self.position = ui.lerp(start, end, fraction)
+            self.move_block()
+            self.paint()
+
+        def done():
+            self.travelling = False
+            self.arrange()
+            self.paint()
+        # I riquadri di testo sono opachi: spariscono mentre il blocco passa e tornano con i nuovi colori.
+        self.travelling = True
+        self.hide_texts()
+        self.travel.run(380, step, done)
+        if self.root.focus_get() is not self.modes:
+            self.input.focus_set()
+
+    def hide_texts(self):
+        for widget in (self.input, self.input.scroll, self.output, self.output.scroll, self.hint, self.message,
+                       self.paste_button, self.status):
+            widget.place_forget()
 
     def modified(self, _event=None):
         if self.input.edit_modified():
             self.input.edit_modified(False)
+            self.show_input_state()
             self.schedule()
 
     def schedule(self):
@@ -329,16 +568,64 @@ class App:
                       else 'Impossibile decifrare: password errata o testo non valido.', error=True)
 
     def show(self, text, message, error=False):
+        first = bool(text) and not self.result
         self.result = text
+        self.failed = error
+        self.message.configure(text=message or ('Il testo cifrato apparirà qui.' if self.encrypt.get()
+                                                else 'Il messaggio leggibile apparirà qui.'))
+        self.fix_button.relabel('Controlla la password' if self.password.get() else 'Imposta la password')
+        self.copy_button.configure(state='normal' if text else 'disabled')
+        self.set_status('')
+        self.reveal.cancel()
+        # Mentre si scrive il testo cifrato cambia già da solo: l'effetto serve solo alla prima comparsa.
+        if first:
+            self.reveal.run(420, self.scramble)
+        else:
+            self.write_output(text)
+        self.show_input_state()
+        self.show_output_state()
+        if self.travelling:
+            self.hide_texts()
+        self.block.after_idle(self.paint)
+
+    def scramble(self, fraction):
+        """Il testo emerge dal rumore, da sinistra a destra."""
+        if fraction >= 1:
+            return self.write_output(self.result)
+        visible = self.result[:500]  # oltre la prima schermata l'effetto non si vede
+        clear = int(len(visible) * fraction)
+        self.write_output(visible[:clear] + ''.join(char if char.isspace() else random.choice(NOISE) for char in visible[clear:]))
+
+    def write_output(self, text):
         self.output.configure(state='normal')
         self.output.delete('1.0', 'end')
         self.output.insert('1.0', text)
         self.output.configure(state='disabled')
-        self.copy_button.configure(state='normal' if text else 'disabled')
-        self.set_status(message, error)
+
+    def show_input_state(self):
+        empty = self.input.compare('end-1c', '==', '1.0')
+        for widget in (self.hint, self.paste_button):
+            tk.Misc.lift(widget, self.input) if empty else tk.Misc.lower(widget, self.input)
+        self.clear_button.configure(state='disabled' if empty else 'normal')
+
+    def show_output_state(self):
+        if self.result:
+            tk.Misc.lower(self.message, self.output)
+        else:
+            tk.Misc.lift(self.message, self.output)
+        shown, hidden = (self.fix_button, self.copy_button) if self.failed else (self.copy_button, self.fix_button)
+        left, y, pane = self.action_place
+        hidden.place_forget()
+        shown.place(x=left - 2, y=y, anchor='w')
+        offset = shown.winfo_reqwidth() + self.px(14)
+        self.status.place(x=left + offset, y=y, width=pane - offset, anchor='w')
+        self.status.configure(wraplength=pane - offset)
 
     def set_status(self, message, error=False):
-        self.status.configure(text=message, foreground=ERROR if error else 'gray50')
+        self.status_kind = 'danger' if error else 'soft'
+        cipher = self.status.cget('background') == self.palette['cipher']
+        colors = ('on_cipher_soft', 'danger_on_cipher') if cipher else ('soft', 'danger')
+        self.status.configure(text=message, foreground=self.palette[colors[error]])
 
     def load(self, text):
         """Mette un testo nel campo e sceglie da solo se va cifrato o decifrato."""
@@ -457,7 +744,8 @@ class App:
         self.root.clipboard_clear()
         self.root.clipboard_append(self.result)
         self.root.update()  # lascia il testo negli appunti anche dopo la chiusura
-        self.set_status('Copiato negli appunti.')
+        self.copy_button.relabel('Copiato')
+        self.root.after(1500, self.copy_button.relabel, 'Copia')
 
 
 def main():

@@ -1,5 +1,6 @@
 package com.easycrypt.keyboard
 
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.content.Intent
 import android.view.LayoutInflater
@@ -36,6 +37,7 @@ abstract class LockedActivity : FragmentActivity() {
         authenticating = savedInstanceState?.getBoolean("lock_prompt", false) ?: false
         lockChange = if (savedInstanceState?.containsKey("lock_change") == true) savedInstanceState.getBoolean("lock_change") else null
         secureWindow()
+        edgeToEdge()
         prompt = BiometricPrompt(this, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 authenticating = false
@@ -106,12 +108,23 @@ abstract class LockedActivity : FragmentActivity() {
     }
 
     private fun reveal() {
+        val lifted = cover
         createContent()
         val content = findViewById<ViewGroup>(android.R.id.content)
-        cover?.let { content.removeView(it) }
+        lifted?.let { content.removeView(it) }
         cover = null
         for (i in 0 until content.childCount) content.getChildAt(i).visibility = View.VISIBLE
         onResumeUnlocked()
+        lifted?.let { lift(content, it) }
+    }
+
+    /** Solo scena: il contenuto è già sbloccato, la copertura apre il lucchetto e sale. */
+    private fun lift(content: ViewGroup, view: View) {
+        if (!ValueAnimator.areAnimatorsEnabled() || view.height == 0) return
+        content.overlay.add(view)
+        view.findViewById<SealView>(R.id.lock_seal).setOpen(true)
+        view.animate().translationY(-view.height.toFloat()).setStartDelay(260).setDuration(460).setInterpolator(settle)
+            .withEndAction { content.overlay.remove(view) }
     }
 
     private fun conceal() {
@@ -122,6 +135,7 @@ abstract class LockedActivity : FragmentActivity() {
         cover = LayoutInflater.from(this).inflate(R.layout.activity_locked, content, false).also {
             content.addView(it)
             applyInsets(it)
+            barIcons(darkTop = false, darkBottom = false)
             it.findViewById<Button>(R.id.unlock).setOnClickListener { authenticate() }
             it.findViewById<Button>(R.id.lock_close).setOnClickListener { finish() }
         }

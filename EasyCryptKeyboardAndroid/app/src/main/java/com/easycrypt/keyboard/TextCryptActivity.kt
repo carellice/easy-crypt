@@ -1,18 +1,22 @@
 package com.easycrypt.keyboard
 
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.RadioGroup
+import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.Executors
@@ -22,63 +26,183 @@ class TextCryptActivity : LockedActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var input: EditText
+    private lateinit var result: TextView
+    private lateinit var message: TextView
+    private lateinit var copy: Button
+    private lateinit var modes: ModeSwitch
+    private lateinit var layout: CipherLayout
+    private var reveal: ValueAnimator? = null
     private var output = ""
+    private var failed = false
     private var encrypt = true
     @Volatile private var revision = 0
     // Accessibili solo dal worker: si evita PBKDF2 a ogni tasto.
     private var sessionPassword = ""
     private var sessionKey: EasyCrypt.SessionKey? = null
     private val update = Runnable { process() }
+    private val resetCopy = Runnable { copyLabel(R.string.copy, R.drawable.ic_copy) }
 
     override fun onCreateUnlocked(savedInstanceState: Bundle?) {
         setContentView(R.layout.activity_text_crypt)
-        applyInsets(findViewById(R.id.root))
+        layout = findViewById(R.id.root)
+        applyInsets(layout)
         input = findViewById(R.id.input)
+        result = findViewById(R.id.result)
+        message = findViewById(R.id.message)
+        copy = findViewById(R.id.copy)
+        modes = findViewById(R.id.modes)
+        layout.onMove = ::paint
         encrypt = savedInstanceState?.getBoolean("encrypt", true) ?: true
-        val modes = findViewById<RadioGroup>(R.id.modes)
+        if (savedInstanceState != null) input.setText(savedInstanceState.getString("input", ""))
         modes.check(if (encrypt) R.id.encrypt else R.id.decrypt)
-        modes.setOnCheckedChangeListener { _, id ->
-            encrypt = id == R.id.encrypt
-            schedule()
-        }
+        showMode(animate = false)
+        modes.setOnCheckedChangeListener { _, id -> chooseMode(id == R.id.encrypt) }
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { schedule() }
-            override fun afterTextChanged(s: Editable?) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                // Incollando in un campo vuoto si riconosce il testo cifrato e si passa a Decifra.
+                if (encrypt && before == 0 && count == s?.length && EasyCrypt.looksEncrypted(s)) setMode(false)
+                schedule()
+            }
+            override fun afterTextChanged(s: Editable?) = showInputState()
         })
+        // Quando la tastiera restringe il campo, il cursore resta visibile.
+        input.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop && input.hasFocus()) input.post { input.bringPointIntoView(input.selectionEnd) }
+        }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         findViewById<Button>(R.id.paste).setOnClickListener {
             val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)
             if (text.isNullOrEmpty()) Toast.makeText(this, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
-            else {
-                input.setText(text)
-                input.setSelection(input.text.length)
-            }
+            else load(text)
         }
-        findViewById<Button>(R.id.clear).setOnClickListener { input.text.clear() }
-        findViewById<Button>(R.id.settings).setOnClickListener {
+        findViewById<View>(R.id.clear).setOnClickListener { input.text.clear() }
+        findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<Button>(R.id.copy).setOnClickListener {
-            clipboard.setPrimaryClip(ClipData.newPlainText("EasyCrypt", output))
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        findViewById<View>(R.id.fix_password).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.RETURN_AFTER_SAVE, true))
         }
-        findViewById<Button>(R.id.share).setOnClickListener {
+        copy.setOnClickListener {
+            clipboard.setPrimaryClip(ClipData.newPlainText("EasyCrypt", output))
+            copy.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            copyLabel(R.string.copied, R.drawable.ic_check)
+            handler.removeCallbacks(resetCopy)
+            handler.postDelayed(resetCopy, 1600)
+        }
+        findViewById<View>(R.id.share).setOnClickListener {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, output), null))
         }
-        if (savedInstanceState != null) input.setText(savedInstanceState.getString("input", ""))
-        else if (intent.action == Intent.ACTION_SEND) input.setText(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        if (savedInstanceState == null) {
+            if (intent.action == Intent.ACTION_SEND) intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let(::load)
+            layout.enter()
+        }
+        showInputState()
     }
 
     override fun onResumeUnlocked() {
+        showMode(animate = false)
         schedule() // Ricalcola anche quando si cambia la password nelle impostazioni.
+    }
+
+    /** Sostituisce il testo e sceglie da solo se va cifrato o decifrato. */
+    private fun load(text: CharSequence) {
+        setMode(!EasyCrypt.looksEncrypted(text))
+        input.setText(text)
+        input.setSelection(input.text.length)
+    }
+
+    private fun chooseMode(value: Boolean) {
+        if (encrypt == value) return
+        modes.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        // Il messaggio segue il blocco: il risultato diventa il nuovo testo di partenza.
+        val swapped = output
+        setMode(value)
+        if (swapped.isNotEmpty() && (value || !EasyCrypt.looksEncrypted(input.text))) {
+            input.setText(swapped)
+            input.setSelection(input.text.length)
+        } else schedule()
+    }
+
+    private fun setMode(value: Boolean) {
+        if (encrypt == value) return
+        encrypt = value
+        modes.check(if (value) R.id.encrypt else R.id.decrypt)
+        clearResult()
+        showMode(animate = true)
+    }
+
+    private fun showMode(animate: Boolean) {
+        layout.moveTo(encrypt, animate)
+        modes.moveTo(encrypt, animate)
+        findViewById<SealView>(R.id.seal).setOpen(!encrypt, animate)
+        input.setHint(if (encrypt) R.string.hint_encrypt else R.string.hint_decrypt)
+        // Niente correttore sul testo cifrato.
+        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            (if (encrypt) InputType.TYPE_TEXT_FLAG_CAP_SENTENCES else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        // Il testo cifrato è sempre a spaziatura fissa, quello leggibile mai.
+        val clear = resources.getFont(R.font.bricolage_text)
+        val cipher = resources.getFont(R.font.space_mono)
+        result.typeface = if (encrypt) cipher else clear
+        result.textSize = if (encrypt) 15f else 21f
+        showInputState()
+        val light = lightTheme
+        barIcons(darkTop = light && encrypt, darkBottom = light && !encrypt)
+    }
+
+    private fun showInputState() {
+        val empty = input.text.isEmpty()
+        input.typeface = resources.getFont(if (encrypt || empty) R.font.bricolage_text else R.font.space_mono)
+        findViewById<View>(R.id.paste).visibility = if (empty) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.clear).visibility = if (empty) View.GONE else View.VISIBLE
+        input.textSize = when {
+            empty || (encrypt && input.text.length < 90) -> 26f
+            encrypt -> 19f
+            else -> 15f
+        }
+    }
+
+    /** Colora i testi mentre il blocco si sposta: 0 cifrato sotto, 1 cifrato sopra. */
+    private fun paint(position: Float) {
+        val ink = getColor(R.color.ink)
+        val soft = getColor(R.color.ink_soft)
+        val cipher = getColor(R.color.cipher)
+        val onCipher = getColor(R.color.on_cipher)
+        val onCipherSoft = getColor(R.color.on_cipher_soft)
+        val top = mix(ink, onCipher, position)
+        input.setTextColor(top)
+        input.setHintTextColor(mix(soft, onCipherSoft, position))
+        findViewById<TextView>(R.id.brand).setTextColor(top)
+        findViewById<SealView>(R.id.seal).colors(mix(cipher, onCipher, position), mix(getColor(R.color.paper), cipher, position))
+        for (id in intArrayOf(R.id.clear, R.id.settings)) findViewById<ImageButton>(id).imageTintList = ColorStateList.valueOf(top)
+        findViewById<Button>(R.id.paste).tint(mix(getColor(R.color.tonal), getColor(R.color.cipher_tonal), position), top)
+        result.setTextColor(mix(onCipher, ink, position))
+        message.setTextColor(if (failed) mix(getColor(R.color.danger_on_cipher), getColor(R.color.danger), position)
+            else mix(onCipherSoft, soft, position))
+        val primary = mix(onCipher, cipher, position)
+        val onPrimary = mix(cipher, onCipher, position)
+        copy.tint(primary, onPrimary)
+        findViewById<Button>(R.id.fix_password).tint(primary, onPrimary)
+        findViewById<Button>(R.id.share).tint(
+            mix(getColor(R.color.cipher_tonal), getColor(R.color.tonal), position), mix(onCipher, ink, position))
+    }
+
+    private fun copyLabel(text: Int, icon: Int) {
+        copy.setText(text)
+        copy.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
     }
 
     private fun schedule() {
         revision++
         handler.removeCallbacks(update)
-        showResult(null, false) // Non permette di copiare un risultato ormai superato.
+        if (input.text.isBlank()) clearResult()
+        else {
+            // Resta leggibile ma sbiadito: non permette di copiare un risultato ormai superato.
+            output = ""
+            result.alpha = 0.45f
+            setActions(false)
+        }
         if (!isAppUnlocked) return
         handler.postDelayed(update, 180)
     }
@@ -89,15 +213,14 @@ class TextCryptActivity : LockedActivity() {
         if (text.isBlank()) return
         val password = PasswordStore(this).get()
         if (password.isEmpty()) {
-            showResult(getString(R.string.no_password), false)
+            showMessage(R.string.no_password, R.string.set_password)
             return
         }
         val current = revision
         val mode = encrypt
-        showResult(getString(R.string.working), false)
         worker.execute {
             if (current != revision) return@execute
-            val result = runCatching {
+            val computed = runCatching {
                 if (mode) {
                     if (sessionPassword != password || sessionKey == null) {
                         sessionKey = EasyCrypt.newSessionKey(password)
@@ -108,22 +231,50 @@ class TextCryptActivity : LockedActivity() {
             }.getOrNull()
             runOnUiThread {
                 if (current != revision || isDestroyed || !isAppUnlocked) return@runOnUiThread
-                showResult(result ?: getString(if (mode) R.string.encrypt_error else R.string.decrypt_error), result != null)
+                when {
+                    computed != null -> showResult(computed)
+                    mode -> showMessage(R.string.encrypt_error, null, error = true)
+                    else -> showMessage(R.string.decrypt_error, R.string.check_password, error = true)
+                }
             }
         }
     }
 
-    private fun showResult(text: String?, success: Boolean) {
-        output = if (success) text.orEmpty() else ""
-        findViewById<TextView>(R.id.result_title).apply {
-            setText(if (encrypt) R.string.encrypted_title else R.string.decrypted_title)
-            visibility = if (text == null) View.GONE else View.VISIBLE
+    private fun showResult(text: String) {
+        val first = result.text.isEmpty()
+        output = text
+        message.visibility = View.GONE
+        findViewById<View>(R.id.fix_password).visibility = View.GONE
+        findViewById<View>(R.id.result_actions).visibility = View.VISIBLE
+        setActions(true)
+        result.alpha = 1f
+        reveal?.cancel()
+        // Mentre si scrive il testo cifrato cambia già da solo: l'effetto serve solo alla prima comparsa.
+        if (first) reveal = result.resolve(text) else result.text = text
+    }
+
+    private fun clearResult() = showMessage(if (encrypt) R.string.empty_encrypt else R.string.empty_decrypt, null)
+
+    private fun showMessage(text: Int, action: Int?, error: Boolean = false) {
+        output = ""
+        if (failed != error) {
+            failed = error
+            layout.repaint()
         }
-        findViewById<TextView>(R.id.result).apply {
-            this.text = text
-            visibility = if (text == null) View.GONE else View.VISIBLE
+        reveal?.cancel()
+        result.text = ""
+        findViewById<View>(R.id.result_actions).visibility = View.GONE
+        message.setText(text)
+        message.visibility = View.VISIBLE
+        findViewById<Button>(R.id.fix_password).apply {
+            visibility = if (action == null) View.GONE else View.VISIBLE
+            action?.let(::setText)
         }
-        findViewById<View>(R.id.result_actions).visibility = if (success) View.VISIBLE else View.GONE
+    }
+
+    private fun setActions(enabled: Boolean) {
+        copy.isEnabled = enabled
+        findViewById<View>(R.id.share).isEnabled = enabled
     }
 
     override fun onSaveInstanceState(state: Bundle) {
@@ -137,7 +288,7 @@ class TextCryptActivity : LockedActivity() {
     override fun onAppLocked() {
         revision++
         handler.removeCallbacks(update)
-        if (isContentCreated) showResult(null, false)
+        if (isContentCreated) clearResult()
         worker.execute {
             sessionPassword = ""
             sessionKey = null
@@ -146,8 +297,16 @@ class TextCryptActivity : LockedActivity() {
 
     override fun onDestroy() {
         revision++
+        reveal?.cancel()
         handler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         super.onDestroy()
     }
+}
+
+/** Colore di fondo e di contenuto di un pulsante a D. */
+fun Button.tint(background: Int, content: Int) {
+    backgroundTintList = ColorStateList.valueOf(background)
+    setTextColor(content)
+    compoundDrawableTintList = ColorStateList.valueOf(content)
 }

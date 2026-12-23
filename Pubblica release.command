@@ -101,7 +101,7 @@ echo "[3/3] PC: creazione dello zip..."
     STAGE="$OUT/EasyCrypt-PC"
     mkdir -p "$STAGE" || exit 1
     cd "$DESKTOP" || exit 1
-    cp easycrypt.py easycrypt_core.py hotkeys.py password_store.py startup.py tray.py icon.png icon.ico \
+    cp easycrypt.py easycrypt_core.py hotkeys.py password_store.py startup.py tray.py ui.py icon.png icon.ico \
         "Avvia EasyCrypt.bat" "Crea app PC.bat" README.md "$STAGE/" || exit 1
     ditto -c -k --keepParent "$STAGE" "$PC_ZIP" || exit 1
     rm -rf "$STAGE"

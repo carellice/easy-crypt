@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Animation.Crypt" parent="android:Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/page_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/page_behind</item>
+        <item name="android:activityCloseEnterAnimation">@anim/page_front</item>
+        <item name="android:activityCloseExitAnimation">@anim/page_out</item>
+    </style>
+
+    <!-- Tutti i pulsanti hanno la forma della D: spigolo a sinistra, curva a destra. -->
+    <style name="Button.Crypt" parent="android:Widget.Material.Button">
+        <item name="android:background">@drawable/button_d</item>
+        <item name="android:backgroundTint">@color/on_cipher</item>
+        <item name="android:textColor">@color/cipher</item>
+        <item name="android:drawableTint">@color/cipher</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:stateListAnimator">@animator/press</item>
+    </style>
+    <style name="Button.Crypt.OnPaper">
+        <item name="android:backgroundTint">@color/cipher</item>
+        <item name="android:textColor">@color/on_cipher</item>
+        <item name="android:drawableTint">@color/on_cipher</item>
+    </style>
+    <style name="Button.Crypt.Quiet">
+        <item name="android:backgroundTint">@color/cipher_tonal</item>
+        <item name="android:textColor">@color/on_cipher</item>
+        <item name="android:drawableTint">@color/on_cipher</item>
+    </style>
+    <style name="Button.Crypt.Icon">
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="Text.Crypt.Title" parent="">
+        <item name="android:fontFamily">@font/bricolage_bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+    <style name="Text.Crypt.Body" parent="">
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textColor">@color/ink_soft</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.25</item>
+    </style>
+    <style name="Text.Crypt.Row" parent="">
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

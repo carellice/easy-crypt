@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.EasyCrypt" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#8AB4F8</item>
-    </style>
-
-    <style name="Theme.EasyCrypt.Dialog" parent="android:Theme.Material.Dialog">
-        <item name="android:colorAccent">#8AB4F8</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowMinWidthMinor">88%</item>
+        <item name="android:colorAccent">#AEBBFF</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/ink_soft</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Crypt</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/cipher</item>
     </style>
 </resources>

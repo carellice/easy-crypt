@@ -3,7 +3,7 @@
 Cifra e decifra testi usando Gboard o la tua tastiera preferita. Android 8.0 o successivo.
 
 1. Apri D Crypt e configura la password in **Impostazioni**. Chi riceve il testo deve usare la stessa password.
-2. Scrivi o incolla nell’editor: in modalità **Cifra** il risultato si aggiorna mentre scrivi. Scegli **Decifra** per leggere un messaggio cifrato.
+2. Scrivi o incolla nell’editor: in modalità **Cifra** il risultato si aggiorna mentre scrivi. Scegli **Decifra** per leggere un messaggio cifrato: se lo incolli o lo condividi, D Crypt lo riconosce da solo. Cambiando modalità, il risultato diventa il nuovo testo di partenza.
 3. Copia o condividi il risultato.
 
 Puoi anche condividere testo da un’altra app verso **D Crypt**, oppure selezionarlo e scegliere **Cifra** o **Decifra** dal menu copia/incolla (a volte sotto i tre puntini). Nei campi modificabili puoi sostituire la selezione; nei messaggi ricevuti puoi copiare il risultato. Alcune app non mostrano queste voci: usa Condividi o copia e incolla nell’editor.
@@ -12,7 +12,7 @@ La tastiera personalizzata è stata rimossa. Il pacchetto resta `com.easycrypt.k
 
 ## Blocco biometrico
 
-In **Impostazioni › Sicurezza** attiva **«Richiedi autenticazione biometrica»** e conferma con l’impronta o il volto già configurati sul telefono. L’opzione è disattivata inizialmente; senza una biometria disponibile non si attiva.
+In **Impostazioni** attiva **«Blocco biometrico»** e conferma con l’impronta o il volto già configurati sul telefono. L’opzione è disattivata inizialmente; senza una biometria disponibile non si attiva.
 
 Quando il blocco è attivo, D Crypt richiede lo sblocco all’apertura e dopo essere passata in background o dopo lo spegnimento dello schermo. Protegge anche Condividi, Cifra/Decifra nel menu di selezione e le Impostazioni. Puoi usare il PIN, la sequenza o la password del telefono come alternativa; annullare o fallire l’autenticazione lascia l’app bloccata. Per disattivare la protezione occorre autenticarsi di nuovo.
 
@@ -44,4 +44,5 @@ I test di accesso su dispositivo si eseguono con `./gradlew connectedDebugAndroi
 - `ProcessTextActivity.kt`: azioni del menu di selezione (`ACTION_PROCESS_TEXT`), copia e sostituzione.
 - `SettingsActivity.kt`, `PasswordStore.kt`: impostazioni e password protetta.
 - `LockedActivity.kt`, `AppLock.kt`: autenticazione di sistema, schermata bloccata e sessione in memoria.
+- `CipherLayout.kt`, `ModeSwitch.kt`, `SealView.kt`, `Motion.kt`: aspetto e animazioni. Indaco (`cipher`) indica sempre il testo cifrato, carta (`paper`) quello leggibile; pulsanti e blocchi hanno la forma della D.
 - `EasyCrypt.kt`, `EasyCryptTest.kt`: cifratura e test di compatibilità.

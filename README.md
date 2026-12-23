@@ -53,7 +53,7 @@ clic su `Avvia EasyCrypt.bat`.
 
 Su tutti i dispositivi va usata **la stessa password**: è l'unica cosa che serve per leggere i messaggi.
 
-Su Android puoi attivare **Impostazioni › Sicurezza › Richiedi autenticazione biometrica** per proteggere l’accesso con impronta, volto o codice di sblocco del telefono, anche quando apri testi da un’altra app.
+Su Android puoi attivare **Impostazioni › Blocco biometrico** per proteggere l’accesso con impronta, volto o codice di sblocco del telefono, anche quando apri testi da un’altra app.
 
 **Android 1.0.11 usa una nuova chiave di firma:** per passare dalle versioni precedenti devi disinstallare la vecchia app e poi installare il nuovo APK. Prima assicurati di conoscere la password di cifratura: dopo la disinstallazione va reinserita. I messaggi esistenti restano compatibili.
 

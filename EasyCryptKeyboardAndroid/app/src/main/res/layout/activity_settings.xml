@@ -1,135 +1,261 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
+    android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:fadingEdgeLength="32dp"
+    android:requiresFadingEdge="vertical">
 
     <LinearLayout
+        android:id="@+id/sections"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingBottom="32dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+            android:layout_height="60dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="24dp">
 
-        <TextView
+            <ImageButton
+                android:id="@+id/back"
+                style="@style/Button.Crypt.Icon"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_back"
+                android:tint="@color/ink" />
+
+            <TextView
+                style="@style/Text.Crypt.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/settings" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="@string/settings_intro"
-            android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+            android:layout_marginEnd="20dp"
+            android:background="@drawable/block_d"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingTop="28dp"
+            android:paddingEnd="44dp"
+            android:paddingBottom="28dp">
 
-        <TextView
+            <com.easycrypt.keyboard.SealView
+                android:id="@+id/password_seal"
+                android:layout_width="58dp"
+                android:layout_height="64dp"
+                app:lockColor="@color/cipher"
+                app:sealColor="@color/on_cipher" />
+
+            <TextView
+                android:id="@+id/password_status"
+                style="@style/Text.Crypt.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/on_cipher"
+                android:textSize="28sp" />
+
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/password_note"
+                android:textColor="@color/on_cipher_soft" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/field"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/password"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/password_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword"
+                    android:minHeight="52dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="4dp"
+                    android:textColor="@color/on_cipher"
+                    android:textColorHint="@color/on_cipher_soft"
+                    android:textSize="17sp" />
+
+                <CheckBox
+                    android:id="@+id/show_password"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:button="@null"
+                    android:contentDescription="@string/password_show"
+                    android:foreground="@drawable/eye_toggle"
+                    android:foregroundGravity="center"
+                    android:foregroundTint="@color/on_cipher"
+                    android:layout_marginEnd="6dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/save"
+                    style="@style/Button.Crypt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/password_save" />
+
+                <Button
+                    android:id="@+id/remove"
+                    style="@style/Button.Crypt.Quiet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="@string/password_remove" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/password_title"
-            android:textAppearance="@android:style/TextAppearance.Material.Subhead" />
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingTop="32dp"
+            android:paddingEnd="24dp">
 
-        <TextView
-            android:id="@+id/password_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="@android:style/TextAppearance.Material.Caption" />
+            <Switch
+                android:id="@+id/biometric_lock"
+                style="@style/Text.Crypt.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:showText="false"
+                android:switchMinWidth="56dp"
+                android:text="@string/lock_setting"
+                android:thumb="@drawable/switch_thumb"
+                android:track="@drawable/switch_track" />
 
-        <EditText
-            android:id="@+id/password"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:hint="@string/password_hint"
-            android:importantForAutofill="no"
-            android:inputType="textPassword" />
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/lock_note" />
 
-        <CheckBox
-            android:id="@+id/show_password"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/password_show" />
+            <TextView
+                style="@style/Text.Crypt.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:text="@string/howto_title" />
 
-        <Button
-            android:id="@+id/save"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/password_save" />
+            <TextView
+                style="@style/Text.Crypt.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/howto_write_title" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/password_note"
-            android:textAppearance="@android:style/TextAppearance.Material.Caption" />
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/howto_write_body" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/lock_title"
-            android:textAppearance="@android:style/TextAppearance.Material.Subhead" />
+            <TextView
+                style="@style/Text.Crypt.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/howto_share_title" />
 
-        <CheckBox
-            android:id="@+id/biometric_lock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/lock_setting" />
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/howto_share_body" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/lock_note"
-            android:textAppearance="@android:style/TextAppearance.Material.Caption" />
+            <TextView
+                style="@style/Text.Crypt.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="@string/howto_select_title" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/howto_title"
-            android:textAppearance="@android:style/TextAppearance.Material.Subhead" />
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/howto_select_body" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:lineSpacingExtra="3dp"
-            android:text="@string/howto_body"
-            android:textAppearance="@android:style/TextAppearance.Material.Body1" />
+            <TextView
+                style="@style/Text.Crypt.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:text="@string/update_title" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/update_title"
-            android:textAppearance="@android:style/TextAppearance.Material.Subhead" />
+            <TextView
+                android:id="@+id/update_status"
+                style="@style/Text.Crypt.Row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:accessibilityLiveRegion="polite" />
 
-        <TextView
-            android:id="@+id/update_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="@android:style/TextAppearance.Material.Caption" />
+            <ProgressBar
+                android:id="@+id/update_progress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="12dp"
+                android:progressDrawable="@drawable/progress"
+                android:visibility="gone" />
 
-        <Button
-            android:id="@+id/update"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/update_check" />
+            <TextView
+                style="@style/Text.Crypt.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/update_note" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/update_note"
-            android:textAppearance="@android:style/TextAppearance.Material.Caption" />
-
-
+            <Button
+                android:id="@+id/update"
+                style="@style/Button.Crypt.OnPaper"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/update_check" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
+</FrameLayout>

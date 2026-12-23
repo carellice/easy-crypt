@@ -17,11 +17,12 @@ EasyCrypt: ciò che cifri sul telefono lo leggi sul computer, e viceversa.
 
 ### Nella finestra
 
-1. Inserisci la **password**.
-2. Scegli **«Cifra»** o **«Decifra»**.
+1. Inserisci la **password** in **«Impostazioni»** (al primo avvio si aprono da sole).
+2. Scegli **«Cifra»** o **«Decifra»**. Se c'è già un risultato, cambiando modalità diventa il nuovo testo di partenza.
 3. Scrivi o incolla il testo: il risultato compare mentre scrivi. Con **«Copia»** lo metti negli appunti.
 
-Se incolli un testo cifrato, D Crypt lo riconosce e passa da solo a «Decifra».
+Se incolli un testo cifrato, D Crypt lo riconosce e passa da solo a «Decifra». Lo sfondo indaco indica sempre il testo cifrato, quello chiaro
+(o scuro, secondo il tema del sistema) il testo leggibile.
 
 ### Da qualsiasi programma, con una scorciatoia
 
@@ -41,7 +42,7 @@ D Crypt deve restare in esecuzione e avere la password inserita. Le scorciatoie 
 
 ### Icona nel tray o nella barra dei menu
 
-Puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), D Crypt resta attivo: conserva il testo e la password in memoria e continua a gestire le scorciatoie.
+In **«Impostazioni»** puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), D Crypt resta attivo: conserva il testo e la password in memoria e continua a gestire le scorciatoie.
 
 - **Windows**: clic sull’icona per riaprire la finestra; clic destro per il menu. Se l’icona è nascosta dal sistema, cercala tra le icone sotto la freccia del tray. Se avvii di nuovo D Crypt (dal desktop o dal menu Start) mentre è già attivo, si riapre la finestra esistente invece di una seconda copia.
 - **Mac**: clic sull’icona nella barra dei menu per aprire il menu. Con la finestra nascosta l’app non compare nel Dock.
@@ -51,7 +52,9 @@ Su Windows la X attende che l’icona nel tray sia pronta, anche subito dopo l�
 
 ### Opzioni
 
-- **Ricorda la password su questo computer** — viene salvata protetta dal sistema operativo. Senza la spunta
+Si trovano in **«Impostazioni»**.
+
+- **Ricorda su questo computer** — viene salvata protetta dal sistema operativo. Senza la spunta
   resta in memoria solo finché il programma è aperto.
 - **Avvia D Crypt all’accesso al computer** — attiva o disattiva l’avvio automatico al login del tuo utente. Disattivato per impostazione predefinita; la modifica vale dal prossimo accesso. Se sposti l’app, disattiva e riattiva l’opzione dalla nuova posizione.
 - **Finestra sempre in primo piano** — comoda per tenerla accanto a una chat.
@@ -120,6 +123,7 @@ python3 -m unittest test_startup.py test_tray.py
 | File | Ruolo |
 |---|---|
 | `easycrypt.py` | Finestra (tkinter) e flusso delle scorciatoie |
+| `ui.py` | Colori, tema chiaro e scuro, forme a D e controlli disegnati senza pacchetti aggiuntivi |
 | `easycrypt_core.py` | Algoritmo di cifratura |
 | `hotkeys.py` | Scorciatoie globali e tasti simulati via `ctypes` (Carbon e CoreGraphics su Mac, `user32` su Windows) |
 | `tray.py` | Icone e menu nativi via `ctypes`: NSStatusBar su Mac, Shell_NotifyIcon su Windows; callback inoltrati al thread Tk |

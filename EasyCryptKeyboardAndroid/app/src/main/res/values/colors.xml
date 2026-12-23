@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Regola unica: indaco («cipher») = testo cifrato, carta («paper») = testo leggibile. -->
 <resources>
-    <color name="launcher_bg">#1A73E8</color>
+    <color name="paper">#F1F3FB</color>
+    <color name="raised">#FFFFFF</color>
+    <color name="tonal">#DCE1F6</color>
+    <color name="ink">#161C45</color>
+    <color name="ink_soft">#585F87</color>
+    <color name="danger">#B3264A</color>
+    <color name="cipher">#3246AB</color>
+    <color name="cipher_tonal">#4A5DC0</color>
+    <color name="on_cipher">#FFFFFF</color>
+    <color name="on_cipher_soft">#CDD5FA</color>
+    <color name="danger_on_cipher">#FFC4D0</color>
 </resources>

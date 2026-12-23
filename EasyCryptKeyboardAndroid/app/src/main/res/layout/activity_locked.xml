@@ -1,44 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground"
+    android:background="@color/cipher"
     android:clickable="true"
+    android:fillViewport="true"
     android:focusable="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="28dp">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/lock_prompt_title"
-        android:textAppearance="@android:style/TextAppearance.Material.Headline" />
+        <com.easycrypt.keyboard.SealView
+            android:id="@+id/lock_seal"
+            android:layout_width="164dp"
+            android:layout_height="180dp"
+            app:lockColor="@color/cipher"
+            app:sealColor="@color/on_cipher" />
 
-    <TextView
-        android:id="@+id/lock_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center"
-        android:text="@string/lock_prompt_subtitle" />
+        <TextView
+            style="@style/Text.Crypt.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:text="@string/lock_screen_title"
+            android:textColor="@color/on_cipher"
+            android:textSize="40sp" />
 
-    <Button
-        android:id="@+id/unlock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="@string/lock_unlock" />
+        <TextView
+            android:id="@+id/lock_status"
+            style="@style/Text.Crypt.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/lock_prompt_subtitle"
+            android:textColor="@color/on_cipher_soft"
+            android:textSize="17sp" />
 
-    <Button
-        android:id="@+id/lock_close"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/close" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/unlock"
+                style="@style/Button.Crypt"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingEnd="32dp"
+                android:text="@string/lock_unlock" />
+
+            <Button
+                android:id="@+id/lock_close"
+                style="@style/Button.Crypt.Quiet"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="@string/close" />
+        </LinearLayout>
     </LinearLayout>
-</FrameLayout>
+</ScrollView>

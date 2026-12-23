@@ -1,17 +1,27 @@
 package com.easycrypt.keyboard
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
+import android.text.method.HideReturnsTransformationMethod
+import android.text.method.PasswordTransformationMethod
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import java.util.concurrent.Executors
 
 /** Password, istruzioni e aggiornamento dell'app dalle release su GitHub. */
@@ -20,26 +30,37 @@ class SettingsActivity : LockedActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var updateStatus: TextView
     private lateinit var updateButton: Button
+    private lateinit var updateProgress: ProgressBar
+    private lateinit var password: EditText
+    private lateinit var save: Button
+    private var removeDialog: AlertDialog? = null
     private var release: Updater.Release? = null
 
     override fun onCreateUnlocked(savedInstanceState: Bundle?) {
         setContentView(R.layout.activity_settings)
         passwordStore = PasswordStore(this)
         applyInsets(findViewById(R.id.root))
-        val password = findViewById<EditText>(R.id.password)
+        password = findViewById(R.id.password)
+        save = findViewById(R.id.save)
+        findViewById<View>(R.id.back).setOnClickListener { finish() }
         findViewById<CheckBox>(R.id.show_password).setOnCheckedChangeListener { _, checked ->
-            val variation = if (checked) InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD else InputType.TYPE_TEXT_VARIATION_PASSWORD
-            password.inputType = InputType.TYPE_CLASS_TEXT or variation
-            password.setSelection(password.text.length)
+            val selection = password.selectionEnd
+            password.transformationMethod =
+                if (checked) HideReturnsTransformationMethod.getInstance() else PasswordTransformationMethod.getInstance()
+            password.setSelection(selection)
         }
-        findViewById<Button>(R.id.save).setOnClickListener {
-            val value = password.text.toString()
-            passwordStore.set(value)
-            password.text.clear()
-            Toast.makeText(this, if (value.isEmpty()) R.string.password_removed else R.string.password_saved, Toast.LENGTH_SHORT).show()
-            updateStatus()
+        password.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = showSave()
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        password.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_DONE && save.isEnabled) savePassword()
+            true
         }
-        findViewById<CheckBox>(R.id.biometric_lock).apply {
+        save.setOnClickListener { savePassword() }
+        findViewById<View>(R.id.remove).setOnClickListener { confirmRemoval() }
+        findViewById<CompoundButton>(R.id.biometric_lock).apply {
             isChecked = AppLock(this@SettingsActivity).enabled
             setOnClickListener {
                 val enable = isChecked
@@ -49,9 +70,55 @@ class SettingsActivity : LockedActivity() {
         }
         updateStatus = findViewById(R.id.update_status)
         updateButton = findViewById(R.id.update)
+        updateProgress = findViewById(R.id.update_progress)
         updateStatus.text = getString(R.string.update_installed, installedVersion())
         updateButton.setOnClickListener { release?.let(::install) ?: check() }
         handleInstallStatus(intent)
+        showSave()
+        if (savedInstanceState == null) enterSections()
+    }
+
+    /** Le sezioni salgono in sequenza alla prima apertura. */
+    private fun enterSections() {
+        val sections = findViewById<LinearLayout>(R.id.sections)
+        for (i in 1 until sections.childCount) sections.getChildAt(i).apply {
+            glide(0f, 1f, 420L + i * 160L) { value ->
+                alpha = value
+                translationY = (1f - value) * dp(40f)
+            }
+        }
+    }
+
+    private fun showSave() {
+        save.isEnabled = password.text.isNotEmpty()
+        save.alpha = if (save.isEnabled) 1f else 0.5f
+    }
+
+    private fun savePassword() {
+        passwordStore.set(password.text.toString())
+        password.text.clear()
+        password.clearFocus()
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(password.windowToken, 0)
+        save.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        updateStatus()
+        // Arrivati qui perché mancava la password: si torna al testo dopo aver visto chiudersi il lucchetto.
+        if (intent.getBooleanExtra(RETURN_AFTER_SAVE, false)) save.postDelayed({ if (isAppUnlocked) finish() }, 650)
+    }
+
+    private fun confirmRemoval() {
+        removeDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.password_remove_title)
+            .setMessage(R.string.password_remove_body)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.password_remove) { _, _ ->
+                passwordStore.set("")
+                updateStatus()
+            }
+            .show()
+    }
+
+    override fun onAppLocked() {
+        removeDialog?.dismiss()  // altrimenti resterebbe sopra la schermata di blocco
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -61,6 +128,7 @@ class SettingsActivity : LockedActivity() {
     }
 
     override fun onDestroy() {
+        removeDialog?.dismiss()
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -98,14 +166,20 @@ class SettingsActivity : LockedActivity() {
         }
         updateButton.isEnabled = false
         updateStatus.text = getString(R.string.update_downloading, 0)
+        updateProgress.progress = 0
+        updateProgress.visibility = View.VISIBLE
         worker.execute {
             val result = runCatching {
                 Updater.install(applicationContext, found) { percent ->
-                    runOnUiThread { updateStatus.text = getString(R.string.update_downloading, percent) }
+                    runOnUiThread {
+                        updateStatus.text = getString(R.string.update_downloading, percent)
+                        updateProgress.setProgress(percent, true)
+                    }
                 }
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
+                updateProgress.visibility = View.GONE
                 result.onFailure {
                     updateButton.isEnabled = true
                     showError(it)
@@ -143,18 +217,25 @@ class SettingsActivity : LockedActivity() {
     }
 
     override fun onResumeUnlocked() {
+        barIcons(lightTheme, lightTheme)
         updateStatus()
         onAppLockChanged()
         handleInstallStatus(intent)
     }
 
     override fun onAppLockChanged() {
-        if (isContentCreated) findViewById<CheckBox>(R.id.biometric_lock).isChecked = AppLock(this).enabled
+        if (isContentCreated) findViewById<CompoundButton>(R.id.biometric_lock).isChecked = AppLock(this).enabled
     }
 
     private fun updateStatus() {
-        findViewById<TextView>(R.id.password_status).setText(
-            if (passwordStore.get().isEmpty()) R.string.password_unset else R.string.password_set
-        )
+        val missing = passwordStore.get().isEmpty()
+        findViewById<TextView>(R.id.password_status).setText(if (missing) R.string.password_unset else R.string.password_set)
+        findViewById<View>(R.id.remove).visibility = if (missing) View.GONE else View.VISIBLE
+        findViewById<SealView>(R.id.password_seal).setOpen(missing)
+    }
+
+    companion object {
+        /** Chiude le impostazioni dopo il salvataggio, per tornare al testo in sospeso. */
+        const val RETURN_AFTER_SAVE = "returnAfterSave"
     }
 }

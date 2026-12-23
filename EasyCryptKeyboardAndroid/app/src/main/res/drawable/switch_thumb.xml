@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true"><inset android:inset="5dp"><shape android:shape="oval"><size android:width="22dp" android:height="22dp" /><solid android:color="@color/on_cipher" /></shape></inset></item>
+    <item><inset android:inset="7dp"><shape android:shape="oval"><size android:width="18dp" android:height="18dp" /><solid android:color="@color/ink_soft" /></shape></inset></item>
+</selector>
