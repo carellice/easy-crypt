@@ -11,7 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 
 /**
- * Due facce dello stesso messaggio: scrittura e risultato. Il blocco indaco a forma di D sta sempre dalla
+ * Due facce dello stesso messaggio: scrittura e risultato. Il blocco oro a forma di D sta sempre dalla
  * parte del testo cifrato e scorre dall'altra quando si cambia modalità.
  */
 class CipherLayout(context: Context, attrs: AttributeSet?) : ViewGroup(context, attrs) {

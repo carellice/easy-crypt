@@ -1,6 +1,6 @@
 """Aspetto di D Crypt su Mac e PC: colori, forme a D e controlli disegnati con la sola libreria standard.
 
-Regola unica, come su Android: indaco («cipher») = testo cifrato, carta («paper») = testo leggibile.
+Regola unica, come su Android: oro («cipher») = testo cifrato, carta («paper») = testo leggibile.
 """
 import base64
 import functools
@@ -15,11 +15,12 @@ import zlib
 MAC = sys.platform == 'darwin'
 WINDOWS = sys.platform == 'win32'
 
-LIGHT = dict(paper='#f1f3fb', raised='#ffffff', tonal='#dce1f6', ink='#161c45', soft='#585f87', danger='#b3264a',
-             cipher='#3246ab', cipher_tonal='#4a5dc0', on_cipher='#ffffff', on_cipher_soft='#cdd5fa',
-             danger_on_cipher='#ffc4d0', select='#b9c4f5', cipher_select='#7486e0')
-DARK = dict(LIGHT, paper='#11142a', raised='#232950', tonal='#282e59', ink='#e9ecff', soft='#a2aad6', danger='#ff9db2',
-            cipher='#3a4ebd', cipher_tonal='#4f62ce', select='#3b4aa0', cipher_select='#7d8fea')
+# Palette Dueffe, uguale a colors.xml di Android.
+LIGHT = dict(paper='#fffaf0', raised='#f7eedb', tonal='#f0e4ca', ink='#1a1508', soft='#6e6248', danger='#c0392b',
+             cipher='#ffd84d', cipher_tonal='#ffb800', on_cipher='#161006', on_cipher_soft='#504218',
+             danger_on_cipher='#8f1d0b', select='#ffe486', cipher_select='#ffb800')
+DARK = dict(LIGHT, paper='#050505', raised='#1a1711', tonal='#242016', ink='#fffaf0', soft='#b8aa8d', danger='#ff9b85',
+            select='#5a4d1d')
 
 
 def dark_mode():
@@ -401,7 +402,7 @@ class Scroll(tk.Canvas):
 
 
 class Block(tk.Canvas):
-    """Sfondo carta con il blocco indaco a forma di D, che scorre da un lato all'altro."""
+    """Sfondo carta con il blocco oro a forma di D, che scorre da un lato all'altro."""
     def __init__(self, parent, scale):
         super().__init__(parent, borderwidth=0, highlightthickness=0)
         self.radius = scale(96)
@@ -435,6 +436,6 @@ class Block(tk.Canvas):
         self.coords(self.corners[1], right - r, bottom - r)
 
     def under(self, x, y):
-        """Vero se il punto cade sull'indaco."""
+        """Vero se il punto cade sull'oro."""
         left, top, right, bottom = self.box
         return left <= x < right and top <= y < bottom

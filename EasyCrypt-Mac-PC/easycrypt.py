@@ -248,7 +248,7 @@ class App:
         text.scroll.place(x=x + width - self.px(6), y=y, height=height)
 
     def move_block(self):
-        """Indaco dalla parte del testo cifrato; il raggio in più resta fuori dalla finestra."""
+        """Oro dalla parte del testo cifrato; il raggio in più resta fuori dalla finestra."""
         width, height, radius = self.block.winfo_width(), self.block.winfo_height(), self.block.radius
         if self.wide:
             seam = width // 2
@@ -319,7 +319,7 @@ class App:
             widget.paint(*(p[name] for name in colors))
 
         top = self.position > .5
-        self.seal_image = ui.lock(self.px(36), p['cipher' if top else 'paper'], p['on_cipher' if top else 'cipher'],
+        self.seal_image = ui.lock(self.px(36), p['cipher' if top else 'on_cipher'], p['on_cipher' if top else 'cipher'],
                                   round(self.position * 6) / 6, p['on_cipher' if top else 'cipher'])
         self.seal.configure(image=self.seal_image, background=p['cipher' if top else 'paper'])
         label(self.brand, 'ink', 'on_cipher')
@@ -328,7 +328,7 @@ class App:
         label(self.status, self.status_kind, 'danger_on_cipher' if self.status_kind == 'danger' else 'on_cipher_soft')
         for text, cipher in ((self.input, top), (self.output, not top)):
             text.configure(background=p['cipher' if cipher else 'paper'], foreground=p['on_cipher' if cipher else 'ink'],
-                           insertbackground=p['on_cipher' if cipher else 'cipher'],
+                           insertbackground=p['on_cipher' if cipher else 'ink'],
                            selectbackground=p['cipher_select' if cipher else 'select'],
                            selectforeground=p['on_cipher' if cipher else 'ink'])
             text.scroll.paint(p['on_cipher_soft' if cipher else 'soft'], p['cipher' if cipher else 'paper'])

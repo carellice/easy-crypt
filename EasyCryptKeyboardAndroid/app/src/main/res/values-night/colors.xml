@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#11142A</color>
-    <color name="raised">#232950</color>
-    <color name="tonal">#282E59</color>
-    <color name="ink">#E9ECFF</color>
-    <color name="ink_soft">#A2AAD6</color>
-    <color name="danger">#FF9DB2</color>
-    <color name="cipher">#3A4EBD</color>
-    <color name="cipher_tonal">#4F62CE</color>
+    <color name="paper">#050505</color>
+    <color name="raised">#1A1711</color>
+    <color name="tonal">#242016</color>
+    <color name="ink">#FFFAF0</color>
+    <color name="ink_soft">#B8AA8D</color>
+    <color name="danger">#FF9B85</color>
 </resources>

@@ -135,7 +135,7 @@ abstract class LockedActivity : FragmentActivity() {
         cover = LayoutInflater.from(this).inflate(R.layout.activity_locked, content, false).also {
             content.addView(it)
             applyInsets(it)
-            barIcons(darkTop = false, darkBottom = false)
+            barIcons(darkTop = true, darkBottom = true)
             it.findViewById<Button>(R.id.unlock).setOnClickListener { authenticate() }
             it.findViewById<Button>(R.id.lock_close).setOnClickListener { finish() }
         }

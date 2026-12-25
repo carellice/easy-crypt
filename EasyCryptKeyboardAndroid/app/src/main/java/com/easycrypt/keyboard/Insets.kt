@@ -61,7 +61,7 @@ fun Activity.edgeToEdge() {
     if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
 }
 
-/** Icone scure su carta chiara, chiare sull'indaco e nel tema scuro. */
+/** Icone scure sull'oro e su carta chiara, chiare su carta scura. */
 fun Activity.barIcons(darkTop: Boolean, darkBottom: Boolean) {
     if (Build.VERSION.SDK_INT >= 30) {
         val value = (if (darkTop) APPEARANCE_LIGHT_STATUS_BARS else 0) or (if (darkBottom) APPEARANCE_LIGHT_NAVIGATION_BARS else 0)

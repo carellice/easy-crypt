@@ -44,5 +44,5 @@ I test di accesso su dispositivo si eseguono con `./gradlew connectedDebugAndroi
 - `ProcessTextActivity.kt`: azioni del menu di selezione (`ACTION_PROCESS_TEXT`), copia e sostituzione.
 - `SettingsActivity.kt`, `PasswordStore.kt`: impostazioni e password protetta.
 - `LockedActivity.kt`, `AppLock.kt`: autenticazione di sistema, schermata bloccata e sessione in memoria.
-- `CipherLayout.kt`, `ModeSwitch.kt`, `SealView.kt`, `Motion.kt`: aspetto e animazioni. Indaco (`cipher`) indica sempre il testo cifrato, carta (`paper`) quello leggibile; pulsanti e blocchi hanno la forma della D.
+- `CipherLayout.kt`, `ModeSwitch.kt`, `SealView.kt`, `Motion.kt`: aspetto e animazioni. Oro (`cipher`) indica sempre il testo cifrato, carta (`paper`) quello leggibile; pulsanti e blocchi hanno la forma della D.
 - `EasyCrypt.kt`, `EasyCryptTest.kt`: cifratura e test di compatibilità.

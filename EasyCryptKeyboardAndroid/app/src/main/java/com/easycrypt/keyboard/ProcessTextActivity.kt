@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
 
 /**
  * Voci "Decifra" e "Cifra" nel menu di selezione del testo (ACTION_PROCESS_TEXT), con sostituzione della
- * selezione se il testo è modificabile. Lo sfondo è indaco se il risultato è cifrato, carta se è leggibile.
+ * selezione se il testo è modificabile. Lo sfondo è oro se il risultato è cifrato, carta se è leggibile.
  */
 class ProcessTextActivity : LockedActivity() {
     private val worker = Executors.newSingleThreadExecutor()
@@ -70,7 +70,7 @@ class ProcessTextActivity : LockedActivity() {
 
     override fun onResumeUnlocked() {
         if (isFinishing) return
-        val dark = lightTheme && !encrypt
+        val dark = lightTheme || encrypt
         barIcons(dark, dark)
         val password = PasswordStore(this).get()
         if (password.isEmpty()) {

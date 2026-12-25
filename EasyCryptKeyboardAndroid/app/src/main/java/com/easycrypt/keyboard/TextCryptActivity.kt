@@ -148,7 +148,7 @@ class TextCryptActivity : LockedActivity() {
         result.textSize = if (encrypt) 15f else 21f
         showInputState()
         val light = lightTheme
-        barIcons(darkTop = light && encrypt, darkBottom = light && !encrypt)
+        barIcons(darkTop = light || !encrypt, darkBottom = light || encrypt)
     }
 
     private fun showInputState() {
@@ -174,7 +174,7 @@ class TextCryptActivity : LockedActivity() {
         input.setTextColor(top)
         input.setHintTextColor(mix(soft, onCipherSoft, position))
         findViewById<TextView>(R.id.brand).setTextColor(top)
-        findViewById<SealView>(R.id.seal).colors(mix(cipher, onCipher, position), mix(getColor(R.color.paper), cipher, position))
+        findViewById<SealView>(R.id.seal).colors(mix(cipher, onCipher, position), mix(onCipher, cipher, position))
         for (id in intArrayOf(R.id.clear, R.id.settings)) findViewById<ImageButton>(id).imageTintList = ColorStateList.valueOf(top)
         findViewById<Button>(R.id.paste).tint(mix(getColor(R.color.tonal), getColor(R.color.cipher_tonal), position), top)
         result.setTextColor(mix(onCipher, ink, position))

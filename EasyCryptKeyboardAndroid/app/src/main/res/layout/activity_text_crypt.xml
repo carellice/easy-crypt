@@ -23,7 +23,7 @@
                 android:id="@+id/seal"
                 android:layout_width="30dp"
                 android:layout_height="33dp"
-                app:lockColor="@color/paper"
+                app:lockColor="@color/on_cipher"
                 app:sealColor="@color/cipher" />
 
             <TextView

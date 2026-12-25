@@ -21,7 +21,7 @@ EasyCrypt: ciò che cifri sul telefono lo leggi sul computer, e viceversa.
 2. Scegli **«Cifra»** o **«Decifra»**. Se c'è già un risultato, cambiando modalità diventa il nuovo testo di partenza.
 3. Scrivi o incolla il testo: il risultato compare mentre scrivi. Con **«Copia»** lo metti negli appunti.
 
-Se incolli un testo cifrato, D Crypt lo riconosce e passa da solo a «Decifra». Lo sfondo indaco indica sempre il testo cifrato, quello chiaro
+Se incolli un testo cifrato, D Crypt lo riconosce e passa da solo a «Decifra». Lo sfondo oro indica sempre il testo cifrato, quello chiaro
 (o scuro, secondo il tema del sistema) il testo leggibile.
 
 ### Da qualsiasi programma, con una scorciatoia

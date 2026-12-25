@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Regola unica: indaco («cipher») = testo cifrato, carta («paper») = testo leggibile. -->
+<!-- Palette Dueffe. Regola unica: oro («cipher») = testo cifrato, carta («paper») = testo leggibile. -->
 <resources>
-    <color name="paper">#F1F3FB</color>
-    <color name="raised">#FFFFFF</color>
-    <color name="tonal">#DCE1F6</color>
-    <color name="ink">#161C45</color>
-    <color name="ink_soft">#585F87</color>
-    <color name="danger">#B3264A</color>
-    <color name="cipher">#3246AB</color>
-    <color name="cipher_tonal">#4A5DC0</color>
-    <color name="on_cipher">#FFFFFF</color>
-    <color name="on_cipher_soft">#CDD5FA</color>
-    <color name="danger_on_cipher">#FFC4D0</color>
+    <color name="paper">#FFFAF0</color>
+    <color name="raised">#F7EEDB</color>
+    <color name="tonal">#F0E4CA</color>
+    <color name="ink">#1A1508</color>
+    <color name="ink_soft">#6E6248</color>
+    <color name="danger">#C0392B</color>
+    <color name="cipher">#FFD84D</color>
+    <color name="cipher_tonal">#FFB800</color>
+    <color name="on_cipher">#161006</color>
+    <color name="on_cipher_soft">#504218</color>
+    <color name="danger_on_cipher">#8F1D0B</color>
+    <!-- Cursore e maniglie di selezione: si vedono sia sulla carta sia sull'oro, in entrambi i temi. -->
+    <color name="accent">#8A6300</color>
 </resources>
