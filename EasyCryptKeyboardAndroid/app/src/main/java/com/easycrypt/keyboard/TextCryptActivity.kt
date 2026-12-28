@@ -1,6 +1,7 @@
 package com.easycrypt.keyboard
 
 import android.animation.ValueAnimator
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -32,6 +33,7 @@ class TextCryptActivity : LockedActivity() {
     private lateinit var modes: ModeSwitch
     private lateinit var layout: CipherLayout
     private var reveal: ValueAnimator? = null
+    private var picker: AlertDialog? = null
     private var output = ""
     private var failed = false
     private var encrypt = true
@@ -80,8 +82,15 @@ class TextCryptActivity : LockedActivity() {
         findViewById<View>(R.id.settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<View>(R.id.brand).setOnClickListener {
+            picker = pickConversation {
+                showConversation()
+                schedule()
+            }
+        }
         findViewById<View>(R.id.fix_password).setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.RETURN_AFTER_SAVE, true))
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.RETURN_AFTER_SAVE, true)
+                .putExtra(SettingsActivity.NEW_CONVERSATION, PasswordStore(this).current() == null))
         }
         copy.setOnClickListener {
             clipboard.setPrimaryClip(ClipData.newPlainText("EasyCrypt", output))
@@ -103,7 +112,17 @@ class TextCryptActivity : LockedActivity() {
 
     override fun onResumeUnlocked() {
         showMode(animate = false)
+        showConversation()
         schedule() // Ricalcola anche quando si cambia la password nelle impostazioni.
+    }
+
+    private fun showConversation() {
+        val name = PasswordStore(this).current()?.name
+        findViewById<TextView>(R.id.brand).apply {
+            text = name ?: getString(R.string.app_name)
+            contentDescription = if (name == null) getString(R.string.conversation_new)
+                else getString(R.string.conversation_change, name)
+        }
     }
 
     /** Sostituisce il testo e sceglie da solo se va cifrato o decifrato. */
@@ -173,7 +192,10 @@ class TextCryptActivity : LockedActivity() {
         val top = mix(ink, onCipher, position)
         input.setTextColor(top)
         input.setHintTextColor(mix(soft, onCipherSoft, position))
-        findViewById<TextView>(R.id.brand).setTextColor(top)
+        findViewById<TextView>(R.id.brand).apply {
+            setTextColor(top)
+            compoundDrawableTintList = ColorStateList.valueOf(top)
+        }
         findViewById<SealView>(R.id.seal).colors(mix(cipher, onCipher, position), mix(onCipher, cipher, position))
         for (id in intArrayOf(R.id.clear, R.id.settings)) findViewById<ImageButton>(id).imageTintList = ColorStateList.valueOf(top)
         findViewById<Button>(R.id.paste).tint(mix(getColor(R.color.tonal), getColor(R.color.cipher_tonal), position), top)
@@ -211,7 +233,12 @@ class TextCryptActivity : LockedActivity() {
         if (!isAppUnlocked) return
         val text = input.text.toString().let { if (encrypt) it else it.trim() }
         if (text.isBlank()) return
-        val password = PasswordStore(this).get()
+        val conversation = PasswordStore(this).current()
+        if (conversation == null) {
+            showMessage(R.string.no_conversation, R.string.conversation_new)
+            return
+        }
+        val password = conversation.password
         if (password.isEmpty()) {
             showMessage(R.string.no_password, R.string.set_password)
             return
@@ -288,6 +315,7 @@ class TextCryptActivity : LockedActivity() {
     override fun onAppLocked() {
         revision++
         handler.removeCallbacks(update)
+        picker?.dismiss()  // altrimenti resterebbe sopra la schermata di blocco
         if (isContentCreated) clearResult()
         worker.execute {
             sessionPassword = ""
@@ -298,6 +326,7 @@ class TextCryptActivity : LockedActivity() {
     override fun onDestroy() {
         revision++
         reveal?.cancel()
+        picker?.dismiss()
         handler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
         super.onDestroy()

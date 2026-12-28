@@ -24,13 +24,15 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-/** Password, istruzioni e aggiornamento dell'app dalle release su GitHub. */
+/** Nome e password della conversazione aperta (o di una nuova), istruzioni e aggiornamento dell'app dalle release su GitHub. */
 class SettingsActivity : LockedActivity() {
     private lateinit var passwordStore: PasswordStore
+    private var conversation: Conversation? = null  // null: se ne crea una nuova
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var updateStatus: TextView
     private lateinit var updateButton: Button
     private lateinit var updateProgress: ProgressBar
+    private lateinit var name: EditText
     private lateinit var password: EditText
     private lateinit var save: Button
     private var removeDialog: AlertDialog? = null
@@ -40,7 +42,15 @@ class SettingsActivity : LockedActivity() {
         setContentView(R.layout.activity_settings)
         passwordStore = PasswordStore(this)
         applyInsets(findViewById(R.id.root))
+        val creating = intent.getBooleanExtra(NEW_CONVERSATION, false)
+        conversation = if (creating) null else passwordStore.current()
+        if (creating) {
+            findViewById<TextView>(R.id.page_title).setText(R.string.conversation_new)
+            findViewById<View>(R.id.options).visibility = View.GONE
+        }
+        name = findViewById(R.id.name)
         password = findViewById(R.id.password)
+        conversation?.let { name.setText(it.name) }
         save = findViewById(R.id.save)
         findViewById<View>(R.id.back).setOnClickListener { finish() }
         findViewById<CheckBox>(R.id.show_password).setOnCheckedChangeListener { _, checked ->
@@ -49,11 +59,13 @@ class SettingsActivity : LockedActivity() {
                 if (checked) HideReturnsTransformationMethod.getInstance() else PasswordTransformationMethod.getInstance()
             password.setSelection(selection)
         }
-        password.addTextChangedListener(object : TextWatcher {
+        val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = showSave()
             override fun afterTextChanged(s: Editable?) = Unit
-        })
+        }
+        name.addTextChangedListener(watcher)
+        password.addTextChangedListener(watcher)
         password.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE && save.isEnabled) savePassword()
             true
@@ -90,12 +102,22 @@ class SettingsActivity : LockedActivity() {
     }
 
     private fun showSave() {
-        save.isEnabled = password.text.isNotEmpty()
+        val newName = name.text.trim().toString()
+        save.isEnabled = newName.isNotEmpty() &&
+            (password.text.isNotEmpty() || conversation.let { it != null && it.password.isNotEmpty() && it.name != newName })
         save.alpha = if (save.isEnabled) 1f else 0.5f
     }
 
     private fun savePassword() {
-        passwordStore.set(password.text.toString())
+        val value = password.text.toString()
+        val other = passwordStore.all().find { it.id != conversation?.id && it.password == value && value.isNotEmpty() }
+        if (other != null) {
+            password.error = getString(R.string.password_taken, other.name)
+            password.requestFocus()
+            return
+        }
+        passwordStore.save(conversation, name.text.trim().toString(), value)
+        conversation = passwordStore.current()
         password.text.clear()
         password.clearFocus()
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(password.windowToken, 0)
@@ -107,12 +129,12 @@ class SettingsActivity : LockedActivity() {
 
     private fun confirmRemoval() {
         removeDialog = AlertDialog.Builder(this)
-            .setTitle(R.string.password_remove_title)
-            .setMessage(R.string.password_remove_body)
+            .setTitle(getString(R.string.conversation_remove_title, conversation?.name))
+            .setMessage(R.string.conversation_remove_body)
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.password_remove) { _, _ ->
-                passwordStore.set("")
-                updateStatus()
+            .setPositiveButton(R.string.conversation_remove) { _, _ ->
+                conversation?.let { passwordStore.remove(it.id) }
+                finish()
             }
             .show()
     }
@@ -228,14 +250,16 @@ class SettingsActivity : LockedActivity() {
     }
 
     private fun updateStatus() {
-        val missing = passwordStore.get().isEmpty()
+        val missing = conversation?.password.isNullOrEmpty()
         findViewById<TextView>(R.id.password_status).setText(if (missing) R.string.password_unset else R.string.password_set)
-        findViewById<View>(R.id.remove).visibility = if (missing) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.remove).visibility = if (conversation == null) View.GONE else View.VISIBLE
         findViewById<SealView>(R.id.password_seal).setOpen(missing)
     }
 
     companion object {
         /** Chiude le impostazioni dopo il salvataggio, per tornare al testo in sospeso. */
         const val RETURN_AFTER_SAVE = "returnAfterSave"
+        /** Crea una conversazione invece di modificare quella aperta. */
+        const val NEW_CONVERSATION = "newConversation"
     }
 }

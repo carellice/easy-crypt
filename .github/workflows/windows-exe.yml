@@ -39,7 +39,7 @@ jobs:
       - name: Test della cifratura
         run: |
           python test_easycrypt.py
-          python -m unittest test_startup.py test_tray.py
+          python -m unittest test_startup.py test_tray.py test_conversations.py
 
       - name: Crea l'exe
         run: >

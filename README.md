@@ -4,7 +4,7 @@
 
 # D Crypt
 
-**Scrivi messaggi che può leggere solo chi conosce la tua password.**
+**Scrivi messaggi che può leggere solo chi conosce la password della conversazione.**
 
 Su Android, Mac e PC è un’app per cifrare e decifrare testi: stessa cifratura, stessi testi.
 
@@ -21,6 +21,8 @@ percorso inverso per chi conosce la password.
 Ci vediamo alle 8 🍕   ──►   s/qQG3Bis0JTkkkpYSgROLQGDTxokXYAfj+J2hDAYQKJoAaCT2Ea9p…
 ```
 
+- **Una password per ogni conversazione**: ogni persona o gruppo ha la sua. Entri nella conversazione, imposti la password e
+  cifri o decifri solo con quella.
 - **Funziona ovunque**: il testo cifrato è testo semplice, quindi passa per WhatsApp, Telegram, email, note.
 - **Tutto in locale**: nessun server, nessun account, nessuna connessione a Internet.
 - **Compatibile tra dispositivi**: un testo cifrato sul telefono si decifra sul computer (e nella web app
@@ -40,7 +42,7 @@ Ci vediamo alle 8 🍕   ──►   s/qQG3Bis0JTkkkpYSgROLQGDTxokXYAfj+J2hDAYQK
 ## Per iniziare
 
 **Android** — scarica l'APK dall'ultima
-[release](https://github.com/carellice/easy-crypt/releases/latest), installalo e imposta la password nelle Impostazioni dell’app. Puoi usare Gboard o qualsiasi altra tastiera.
+[release](https://github.com/carellice/easy-crypt/releases/latest), installalo e crea la prima conversazione con la sua password. Puoi usare Gboard o qualsiasi altra tastiera.
 
 **Mac** — scarica `EasyCrypt-Mac-….zip` dall'ultima [release](https://github.com/carellice/easy-crypt/releases/latest), estrailo e apri `EasyCrypt.app`
 (al primo avvio: clic destro → «Apri»). In alternativa, dal codice: serve
@@ -51,7 +53,11 @@ Ci vediamo alle 8 🍕   ──►   s/qQG3Bis0JTkkkpYSgROLQGDTxokXYAfj+J2hDAYQK
 [Python 3](https://www.python.org/downloads/) installato: scarica `EasyCrypt-PC-….zip`, estrailo e fai doppio
 clic su `Avvia EasyCrypt.bat`.
 
-Su tutti i dispositivi va usata **la stessa password**: è l'unica cosa che serve per leggere i messaggi.
+Per ogni conversazione va usata **la stessa password** su tutti i dispositivi e da chi riceve i messaggi: è l'unica cosa che
+serve per leggerli. Il nome della conversazione invece resta sul dispositivo e può essere diverso.
+
+Chi aggiorna dalla 1.0.15 o precedente ritrova la password unica di prima nella conversazione **«Generale»**: i messaggi già
+cifrati si leggono da lì.
 
 Su Android puoi attivare **Impostazioni › Blocco biometrico** per proteggere l’accesso con impronta, volto o codice di sblocco del telefono, anche quando apri testi da un’altra app.
 
@@ -71,7 +77,7 @@ risultato = base64( salt[16] ‖ iv[12] ‖ testo cifrato ‖ tag[16] )
 - Ogni messaggio ha un IV diverso: lo stesso testo cifrato due volte dà due risultati diversi.
 - Il tag di autenticazione rileva una password sbagliata o un testo modificato: in quel caso la decifratura
   fallisce invece di restituire testo senza senso.
-- La sicurezza dipende dalla password: usane una lunga e non riutilizzata, e comunicala di persona o su un
+- La sicurezza dipende dalla password: usane una lunga e diversa per ogni conversazione (D Crypt rifiuta i doppioni), e comunicala di persona o su un
   canale diverso da quello dei messaggi.
 
 | Implementazione | File |

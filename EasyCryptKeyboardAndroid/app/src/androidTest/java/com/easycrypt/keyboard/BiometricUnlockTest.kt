@@ -65,7 +65,7 @@ class BiometricUnlockTest {
 
     @Test fun selectedTextIsDecryptedOnlyAfterAuthentication() {
         AppLock(context).enabled = true
-        PasswordStore(context).set("password di prova")
+        PasswordStore(context).save(null, "Prova", "password di prova")
         val encrypted = EasyCrypt.encrypt("messaggio segreto", "password di prova")
         val intent = Intent(context, ProcessTextActivity::class.java).setAction(Intent.ACTION_PROCESS_TEXT)
             .setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, encrypted)

@@ -9,6 +9,9 @@ import string
 import subprocess
 import sys
 import tkinter as tk
+import tkinter.font
+import tkinter.messagebox
+import uuid
 
 import easycrypt_core
 import hotkeys
@@ -42,8 +45,8 @@ class App:
         # Su Windows i pixel seguono la scala dello schermo; su Mac ci pensa il sistema.
         zoom = 1 if MAC else root.winfo_fpixels('1i') / 96
         self.px = px = lambda value: round(value * zoom)
-        root.geometry(f'{px(980)}x{px(660)}')
-        root.minsize(px(460), px(660))
+        root.geometry(f'{px(980)}x{px(700)}')
+        root.minsize(px(460), px(700))
         try:
             self.icon = tk.PhotoImage(file=resource('icon.png'))
             root.iconphoto(True, self.icon)
@@ -59,8 +62,14 @@ class App:
         self.palette = ui.LIGHT
         self.dark = None
 
-        self.password = tk.StringVar(value=password_store.load())
-        self.remember = tk.BooleanVar(value=bool(self.password.get()))
+        # Ogni conversazione è un dizionario con id, nome e password; quella aperta è sempre nell'elenco.
+        saved, opened = password_store.load_conversations()
+        self.conversations = [dict(id=key, name=name, password=password_store.load(key)) for key, name in saved]
+        self.current = next((item for item in self.conversations if item['id'] == opened), None) \
+            or (self.conversations[0] if self.conversations else self.add_conversation())
+        self.name = tk.StringVar(value=self.current['name'])
+        self.password = tk.StringVar(value=self.current['password'])
+        self.remember = tk.BooleanVar(value=any(item['password'] for item in self.conversations))
         self.visible = tk.BooleanVar(value=False)
         self.encrypt = tk.BooleanVar(value=True)
         self.on_top = tk.BooleanVar(value=False)
@@ -75,6 +84,7 @@ class App:
         self.action_place = (0, 0, px(300))
         self.status_kind = 'soft'
         self.field_width = px(300)
+        self.name_width = px(200)
 
         self.block = ui.Block(root, px)
         self.block.place(x=0, y=0, relwidth=1, relheight=1)
@@ -86,7 +96,8 @@ class App:
         self.shortcuts = hotkeys.available and hotkeys.start(root, self.hotkey)
         self.shortcut_text.configure(text=self.shortcut_help())
 
-        self.password.trace_add('write', lambda *_: (self.store_password(), self.show_password_state(), self.schedule()))
+        self.password.trace_add('write', lambda *_: self.password_changed())
+        self.name.trace_add('write', lambda *_: self.name_changed())
         self.input.bind('<<Modified>>', self.modified)
         self.input.bind('<<Paste>>', self.pasted)
         self.block.bind('<Configure>', lambda event: self.arrange())
@@ -113,7 +124,8 @@ class App:
         px, fonts, block = self.px, self.fonts, self.block
         pill = lambda text, command: ui.Pill(block, text, command, fonts['strong'], px)
         self.seal = tk.Label(block, borderwidth=0)
-        self.brand = tk.Label(block, text='D Crypt', font=fonts['brand'], borderwidth=0)
+        self.brand = ui.Control(block, self.choose_conversation, font=fonts['brand'], anchor='w')
+        self.menu = tk.Menu(self.root, tearoff=False, font=fonts['body'], relief='flat', borderwidth=0)
         self.input = self.text_box(fonts['clear'])
         self.hint = tk.Label(block, font=fonts['clear'], borderwidth=0, anchor='nw', justify='left', cursor='xterm')
         self.hint.bind('<Button-1>', lambda event: self.input.focus_set())
@@ -142,22 +154,36 @@ class App:
         self.password_seal = tk.Label(left, borderwidth=0)
         self.password_title = tk.Label(left, font=fonts['title'], borderwidth=0, anchor='w')
         self.password_note = tk.Label(left, font=fonts['body'], borderwidth=0, anchor='w', justify='left',
-                                      text='Chi riceve i tuoi messaggi deve usare la stessa. Resta su questo computer.')
+                                      text='Vale solo per questa conversazione: chi riceve i messaggi deve usare la stessa. '
+                                           'Resta su questo computer.')
+        entry = lambda field, variable, **options: tk.Entry(field, textvariable=variable, font=fonts['strong'][:2], relief='flat',
+                                                            borderwidth=0, highlightthickness=0, **options)
+        self.name_label = tk.Label(left, text='Conversazione', font=fonts['body'], borderwidth=0, anchor='w')
+        self.name_field = tk.Label(left, borderwidth=0)
+        self.name_entry = entry(self.name_field, self.name)
+        self.name_entry.bind('<Return>', lambda event: self.password_entry.focus_set())
+        self.password_label = tk.Label(left, text='Password', font=fonts['body'], borderwidth=0, anchor='w')
         self.password_field = tk.Label(left, borderwidth=0)
-        self.password_entry = tk.Entry(self.password_field, textvariable=self.password, show='•', font=fonts['strong'][:2],
-                                       relief='flat', borderwidth=0, highlightthickness=0)
+        self.password_entry = entry(self.password_field, self.password, show='•')
         self.password_entry.bind('<Return>', lambda event: self.close_settings())
         self.show_toggle = ui.Toggle(left, 'Mostra', self.visible, self.toggle_visible, fonts['body'], px)
-        self.remember_toggle = ui.Toggle(left, 'Ricorda su questo computer', self.remember, self.store_password, fonts['body'], px)
-        self.done_button = ui.Pill(left, 'Torna al testo', self.close_settings, fonts['strong'], px)
+        self.remember_toggle = ui.Toggle(left, 'Ricorda su questo computer', self.remember, self.store_passwords, fonts['body'], px)
+        self.password_buttons = tk.Frame(left)
+        self.done_button = ui.Pill(self.password_buttons, 'Torna al testo', self.close_settings, fonts['strong'], px)
+        self.remove_button = ui.Pill(self.password_buttons, 'Elimina', self.remove_conversation, fonts['strong'], px)
         self.password_seal.pack(anchor='w')
         self.password_title.pack(anchor='w', fill='x', pady=(px(10), 0))
         self.password_note.pack(anchor='w', fill='x', pady=(px(2), px(12)))
-        self.password_field.pack(anchor='w', fill='x')
+        self.name_label.pack(anchor='w')
+        self.name_field.pack(anchor='w', fill='x', pady=(px(2), px(8)))
+        self.password_label.pack(anchor='w')
+        self.password_field.pack(anchor='w', fill='x', pady=(px(2), 0))
         self.show_toggle.pack(anchor='w', pady=(px(10), 0))
         if password_store.available():
             self.remember_toggle.pack(anchor='w', pady=(px(4), 0))
-        self.done_button.pack(anchor='w', pady=(px(14), 0))
+        self.password_buttons.pack(anchor='w', pady=(px(14), 0))
+        self.done_button.pack(side='left')
+        self.remove_button.pack(side='left', padx=(px(8), 0))
 
         right = self.options_side = tk.Frame(self.sheet)
         self.options = [ui.Toggle(right, 'Finestra sempre in primo piano', self.on_top,
@@ -194,7 +220,8 @@ class App:
     def shortcut_help(self):
         if self.shortcuts:
             return (f'Seleziona un testo e premi {hotkeys.LABELS[hotkeys.ENCRYPT]} per cifrarlo o '
-                    f'{hotkeys.LABELS[hotkeys.DECRYPT]} per decifrarlo: viene sostituito sul posto.')
+                    f'{hotkeys.LABELS[hotkeys.DECRYPT]} per decifrarlo: viene sostituito sul posto. Si cifra per la '
+                    'conversazione aperta; per decifrare si trova da sola quella giusta.')
         if hotkeys.available:
             return 'Scorciatoie non disponibili: sono già usate da un altro programma o da un’altra copia di D Crypt.'
         return 'Scorciatoie non disponibili su questo sistema.'
@@ -216,6 +243,10 @@ class App:
         self.seal.place(x=edge, y=px(24), height=px(36), width=px(36))
         self.brand.place(x=edge + px(46), y=px(24), height=px(36))
         top = px(24) + px(36) + px(20)
+        self.name_width = pane - px(46)
+        if not wide:
+            self.name_width -= self.clear_button.winfo_reqwidth() + self.settings_button.winfo_reqwidth() + px(16)
+        self.show_conversation()
         if wide:
             self.modes.place(x=edge, y=height - edge - modes)
             input_bottom = height - edge - modes - px(20)
@@ -266,11 +297,14 @@ class App:
             half = width // 2
             sheet.place_block(0, 0, half, height)
             self.password_seal.pack(anchor='w', before=self.password_title)
+            self.password_note.pack(anchor='w', fill='x', pady=(px(2), px(12)), before=self.name_label)
+            self.background_text.pack(anchor='w', fill='x', before=self.background_buttons)
             self.password_side.place(x=edge, y=height // 2, width=half - edge - px(64), anchor='w')
             self.options_side.place(x=half + edge, y=height // 2, width=half - 2 * edge, anchor='w')
             columns = half - edge - px(64), half - 2 * edge
         else:
-            self.password_seal.pack_forget()  # in altezza serve lo spazio per tutte le opzioni
+            for widget in (self.password_seal, self.password_note, self.background_text):
+                widget.pack_forget()  # in altezza serve lo spazio per tutte le opzioni
             self.root.update_idletasks()
             bottom = self.password_side.winfo_reqheight() + px(36)
             sheet.place_block(0, 0, width - px(16), bottom)
@@ -281,13 +315,15 @@ class App:
         for label in (self.settings_status, self.shortcut_text, self.background_text):
             label.configure(wraplength=columns[1])
         self.field_width = columns[0]
-        self.password_entry.place(x=px(16), rely=.5, width=columns[0] - px(44), anchor='w')
-        self.password_entry.after_idle(self.password_entry.xview_moveto, 0)
+        for entry in (self.name_entry, self.password_entry):
+            entry.place(x=px(16), rely=.5, width=columns[0] - px(44), anchor='w')
+            entry.after_idle(entry.xview_moveto, 0)
         self.paint_field()
 
     def paint_field(self):
         self.field_image = ui.d_shape(self.field_width, self.px(44), self.palette['cipher_tonal'], self.px(9), self.px(22))
-        self.password_field.configure(image=self.field_image)
+        for field in (self.name_field, self.password_field):
+            field.configure(image=self.field_image)
 
     def follow_theme(self, _event=None):
         dark = ui.dark_mode()
@@ -323,6 +359,9 @@ class App:
                                   round(self.position * 6) / 6, p['on_cipher' if top else 'cipher'])
         self.seal.configure(image=self.seal_image, background=p['cipher' if top else 'paper'])
         label(self.brand, 'ink', 'on_cipher')
+        self.brand.configure(highlightbackground=self.brand.cget('background'), highlightcolor=self.brand.cget('foreground'))
+        self.menu.configure(background=p['raised'], foreground=p['ink'], selectcolor=p['ink'],
+                            activebackground=p['cipher'], activeforeground=p['on_cipher'])
         label(self.hint, 'soft', 'on_cipher_soft')
         label(self.message, 'danger' if self.failed else 'soft', 'danger_on_cipher' if self.failed else 'on_cipher_soft')
         label(self.status, self.status_kind, 'danger_on_cipher' if self.status_kind == 'danger' else 'on_cipher_soft')
@@ -342,14 +381,17 @@ class App:
     def paint_settings(self):
         p = self.palette
         self.sheet.paint(p)
-        self.password_side.configure(background=p['cipher'])
+        for widget in (self.password_side, self.password_buttons):
+            widget.configure(background=p['cipher'])
         for widget in (self.options_side, self.background_buttons):
             widget.configure(background=p['paper'])
         self.password_title.configure(background=p['cipher'], foreground=p['on_cipher'])
-        self.password_note.configure(background=p['cipher'], foreground=p['on_cipher_soft'])
-        self.password_field.configure(background=p['cipher'])
-        self.password_entry.configure(background=p['cipher_tonal'], foreground=p['on_cipher'], insertbackground=p['on_cipher'],
-                                      selectbackground=p['on_cipher'], selectforeground=p['cipher'])
+        for text in (self.password_note, self.name_label, self.password_label):
+            text.configure(background=p['cipher'], foreground=p['on_cipher_soft'])
+        for field, entry in ((self.name_field, self.name_entry), (self.password_field, self.password_entry)):
+            field.configure(background=p['cipher'])
+            entry.configure(background=p['cipher_tonal'], foreground=p['on_cipher'], insertbackground=p['on_cipher'],
+                            selectbackground=p['on_cipher'], selectforeground=p['cipher'])
         for toggle in (self.show_toggle, self.remember_toggle):
             toggle.paint(p['on_cipher'], p['cipher'], p['cipher_tonal'], p['on_cipher'], p['on_cipher'], p['cipher'])
         for toggle in self.options:
@@ -359,13 +401,15 @@ class App:
         for text in (self.shortcut_text, self.background_text, self.settings_status):
             text.configure(background=p['paper'], foreground=p['soft'])
         self.done_button.paint(p['on_cipher'], p['cipher'], p['cipher'])
+        self.remove_button.paint(p['cipher_tonal'], p['on_cipher'], p['cipher'])
         self.hide_button.paint(p['tonal'], p['ink'], p['paper'])
         self.quit_button.paint(p['tonal'], p['ink'], p['paper'])
         self.show_password_state()
 
     def show_password_state(self):
-        p, missing = self.palette, not self.password.get()
-        self.password_title.configure(text='Manca la password' if missing else 'Password impostata')
+        p, missing = self.palette, not self.current['password']
+        self.password_title.configure(text='Password già usata' if self.twin() else
+                                      'Manca la password' if missing else 'Password impostata')
         self.password_image = ui.lock(self.px(60), p['cipher'], p['on_cipher'], float(missing), p['on_cipher'])
         self.password_seal.configure(image=self.password_image, background=p['cipher'])
 
@@ -376,7 +420,10 @@ class App:
         self.settings_status.configure(text='')
         self.sheet.place(relx=1, y=0, relwidth=1, relheight=1)
         tk.Misc.lift(self.sheet)
-        self.password_entry.focus_set()
+        # Una conversazione appena creata parte dal nome.
+        entry = self.password_entry if self.current['password'] else self.name_entry
+        entry.focus_set()
+        entry.selection_range(0, 'end')
         self.slide.run(300, lambda fraction: self.sheet.place_configure(relx=1 - fraction))
 
     def close_settings(self):
@@ -488,11 +535,89 @@ class App:
     def toggle_visible(self):
         self.password_entry.configure(show='' if self.visible.get() else '•')
 
-    def store_password(self):
+    # --- Conversazioni: ognuna ha la sua password ---
+
+    def add_conversation(self):
+        self.conversations.append(dict(id=uuid.uuid4().hex, name='Nuova conversazione', password=''))
+        return self.conversations[-1]
+
+    def open_conversation(self, conversation):
+        self.current = None  # i campi cambiano senza riscrivere la conversazione che si lascia
+        self.name.set(conversation['name'])
+        self.password.set(conversation['password'])
+        self.current = conversation
+        self.store_conversations()
+        self.show_conversation()
+        self.show_password_state()
+        self.schedule()
+
+    def new_conversation(self):
+        self.open_conversation(self.add_conversation())
+        self.open_settings()
+
+    def remove_conversation(self):
+        gone = self.current
+        if not tkinter.messagebox.askokcancel(
+                f'Eliminare «{gone["name"]}»?', 'I messaggi di questa conversazione si potranno leggere solo reinserendo la '
+                'password. Assicurati di conoscerla: D Crypt non può recuperarla.', icon='warning', default='cancel'):
+            return
+        self.conversations.remove(gone)
+        password_store.forget(gone['id'])
+        self.open_conversation(self.conversations[0] if self.conversations else self.add_conversation())
+        self.close_settings()
+
+    def choose_conversation(self):
+        self.menu.delete(0, 'end')
+        chosen = self.menu_choice = tk.StringVar(value=self.current['id'])
+        for item in self.conversations:
+            self.menu.add_radiobutton(label=item['name'], variable=chosen, value=item['id'],
+                                      command=lambda item=item: self.open_conversation(item))
+        self.menu.add_separator()
+        self.menu.add_command(label='Nuova conversazione…', command=self.new_conversation)
+        self.menu.tk_popup(self.brand.winfo_rootx(), self.brand.winfo_rooty() + self.brand.winfo_height())
+
+    def show_conversation(self):
+        measure, name = tkinter.font.Font(font=self.fonts['brand']).measure, self.current['name']
+        while len(name) > 1 and measure(name + ' ▾') > self.name_width:
+            name = name.rstrip('…')[:-1] + '…'
+        self.brand.configure(text=name + ' ▾')
+
+    def twin(self):
+        """Un'altra conversazione con la password scritta nel campo: ognuna deve avere la sua."""
+        password = self.password.get()
+        return next((item for item in self.conversations
+                     if item is not self.current and password and item['password'] == password), None)
+
+    def name_changed(self):
+        if self.current:
+            self.current['name'] = self.name.get().strip() or 'Senza nome'
+            self.store_conversations()
+            self.show_conversation()
+
+    def password_changed(self):
+        if self.current:
+            self.current['password'] = '' if self.twin() else self.password.get()
+            self.store_password(self.current)
+            self.show_password_state()
+            self.schedule()
+
+    def store_conversations(self):
+        password_store.save_conversations([(item['id'], item['name']) for item in self.conversations], self.current['id'])
+
+    def store_password(self, conversation):
         if self.remember.get():
-            password_store.save(self.password.get())
+            password_store.save(conversation['password'], conversation['id'])
         else:
-            password_store.forget()
+            password_store.forget(conversation['id'])
+
+    def store_passwords(self):
+        for conversation in self.conversations:
+            self.store_password(conversation)
+
+    def candidates(self, encrypt):
+        """Si cifra per la conversazione aperta; per decifrare si provano tutte, a partire da quella."""
+        others = [] if encrypt else [item for item in self.conversations if item is not self.current]
+        return [item for item in [self.current, *others] if item['password']]
 
     def choose_mode(self, encrypt):
         if encrypt == self.encrypt.get():
@@ -553,11 +678,13 @@ class App:
     def update(self):
         self.pending = None
         text = self.input.get('1.0', 'end-1c')
-        password = self.password.get()
+        password, twin = self.current['password'], self.twin()
         if not text.strip():
             return self.show('', '')
+        if twin:
+            return self.show('', f'È già la password di «{twin["name"]}»: scegline un’altra.', error=True)
         if not password:
-            return self.show('', 'Inserisci la password per continuare.', error=True)
+            return self.show('', 'Inserisci la password di questa conversazione per continuare.', error=True)
         try:
             if self.encrypt.get():
                 self.show(easycrypt_core.encrypt(text, password), '')
@@ -565,7 +692,8 @@ class App:
                 self.show(easycrypt_core.decrypt(text, password), '')
         except Exception:
             self.show('', 'Errore durante la cifratura.' if self.encrypt.get()
-                      else 'Impossibile decifrare: password errata o testo non valido.', error=True)
+                      else 'La password di questa conversazione non decifra il testo: forse è di un’altra conversazione, '
+                           'o è incompleto.', error=True)
 
     def show(self, text, message, error=False):
         first = bool(text) and not self.result
@@ -670,8 +798,8 @@ class App:
     def hotkey(self, action):
         if self.busy:
             return
-        if not self.password.get():
-            return self.report('Inserisci prima la password in D Crypt.')
+        if not self.candidates(action == hotkeys.ENCRYPT):
+            return self.report('Inserisci prima la password della conversazione in D Crypt.')
         if not hotkeys.can_send_keys():
             if not self.asked_permission:
                 self.asked_permission = True
@@ -700,15 +828,19 @@ class App:
                 self.finish(saved, 'Nessun testo selezionato.')
             return
         encrypt = action == hotkeys.ENCRYPT
-        try:
-            password = self.password.get()
-            result = easycrypt_core.encrypt(text, password) if encrypt else easycrypt_core.decrypt(text, password)
-        except Exception:
+        for conversation in self.candidates(encrypt):
+            try:
+                password = conversation['password']
+                result = easycrypt_core.encrypt(text, password) if encrypt else easycrypt_core.decrypt(text, password)
+                break
+            except Exception:
+                continue
+        else:
             return self.finish(saved, 'Errore durante la cifratura.' if encrypt
-                               else 'Impossibile decifrare: password errata o testo non valido.')
+                               else 'Nessuna conversazione ha la password di questo testo, oppure il testo non è valido.')
         self.set_clipboard(result)
         hotkeys.send_paste()
-        self.set_status('Testo cifrato e sostituito.' if encrypt else 'Testo decifrato e sostituito.')
+        self.set_status(f'Testo {"cifrato" if encrypt else "decifrato"} con «{conversation["name"]}» e sostituito.')
         # Dopo l'incolla rimette negli appunti quello che c'era prima.
         self.root.after(500, self.finish, saved, None)
 

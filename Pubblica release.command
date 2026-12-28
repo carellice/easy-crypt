@@ -112,12 +112,12 @@ NOTES="## EasyCrypt $NEW_NAME
 
 | File | Per | Come si installa |
 |---|---|---|
-| \`$(basename "$APK")\` | Android 8.0+ | Apri l'APK sul telefono e imposta la password nelle Impostazioni dell'app |
+| \`$(basename "$APK")\` | Android 8.0+ | Apri l'APK sul telefono e crea una conversazione con la sua password |
 | \`$(basename "$MAC_ZIP")\` | Mac | Estrai e apri EasyCrypt.app. Al primo avvio macOS blocca le app non firmate: clic destro → «Apri», oppure Impostazioni › Privacy e sicurezza › «Apri comunque» |
 | \`$(basename "$PC_ZIP")\` | Windows, con Python | Serve [Python 3](https://www.python.org/downloads/). Estrai e fai doppio clic su «Avvia EasyCrypt.bat» |
 | \`EasyCrypt-PC-$NEW_NAME.exe\` | Windows, senza Python | Compare qui qualche minuto dopo la pubblicazione. Doppio clic; se SmartScreen avvisa: «Ulteriori informazioni» → «Esegui comunque» |
 
-Su tutti i dispositivi va usata la stessa password."
+Per ogni conversazione va usata la stessa password su tutti i dispositivi."
 
 echo
 echo "Caricamento di EasyCrypt $NEW_NAME su $REPO..."

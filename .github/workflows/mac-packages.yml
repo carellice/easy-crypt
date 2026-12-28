@@ -39,7 +39,7 @@ jobs:
           python -m pip install --upgrade pyinstaller cryptography
           python -c 'import tkinter; assert tkinter.TkVersion >= 8.6'
           python test_easycrypt.py
-          python -m unittest test_startup.py test_tray.py
+          python -m unittest test_startup.py test_tray.py test_conversations.py
       - name: Crea e verifica EasyCrypt.app
         run: |
           pyinstaller --noconfirm --windowed --name EasyCrypt --icon icon.icns \

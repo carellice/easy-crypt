@@ -17,7 +17,8 @@ EasyCrypt: ciò che cifri sul telefono lo leggi sul computer, e viceversa.
 
 ### Nella finestra
 
-1. Inserisci la **password** in **«Impostazioni»** (al primo avvio si aprono da sole).
+1. Dai un nome e una **password** alla conversazione in **«Impostazioni»** (al primo avvio si aprono da sole). Ogni conversazione ha una
+   password diversa: tocca il nome in alto per passare a un'altra o crearne una nuova.
 2. Scegli **«Cifra»** o **«Decifra»**. Se c'è già un risultato, cambiando modalità diventa il nuovo testo di partenza.
 3. Scrivi o incolla il testo: il risultato compare mentre scrivi. Con **«Copia»** lo metti negli appunti.
 
@@ -34,6 +35,8 @@ decifrato) e **sostituito sul posto**. Gli appunti tornano poi com'erano.
 | Cifra la selezione | `⌃⌥⌘E` (Control + Opzione + Comando + E) | `Ctrl + Alt + Maiusc + E` |
 | Decifra la selezione | `⌃⌥⌘D` | `Ctrl + Alt + Maiusc + D` |
 
+Si cifra con la password della conversazione aperta; per decifrare D Crypt trova da solo la conversazione giusta.
+
 D Crypt deve restare in esecuzione e avere la password inserita. Le scorciatoie funzionano anche con la finestra chiusa e la sola icona in background.
 
 > **Mac, la prima volta**: alla prima scorciatoia si aprono le Impostazioni in *Privacy e sicurezza ›
@@ -42,7 +45,7 @@ D Crypt deve restare in esecuzione e avere la password inserita. Le scorciatoie 
 
 ### Icona nel tray o nella barra dei menu
 
-In **«Impostazioni»** puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), D Crypt resta attivo: conserva il testo e la password in memoria e continua a gestire le scorciatoie.
+In **«Impostazioni»** puoi premere **«Minimizza nel tray»** su Windows o **«Nascondi nella barra dei menu»** su Mac. Anche chiudendo la finestra con la X (il pulsante rosso su Mac), D Crypt resta attivo: conserva il testo e le password in memoria e continua a gestire le scorciatoie.
 
 - **Windows**: clic sull’icona per riaprire la finestra; clic destro per il menu. Se l’icona è nascosta dal sistema, cercala tra le icone sotto la freccia del tray. Se avvii di nuovo D Crypt (dal desktop o dal menu Start) mentre è già attivo, si riapre la finestra esistente invece di una seconda copia.
 - **Mac**: clic sull’icona nella barra dei menu per aprire il menu. Con la finestra nascosta l’app non compare nel Dock.
@@ -54,8 +57,8 @@ Su Windows la X attende che l’icona nel tray sia pronta, anche subito dopo l�
 
 Si trovano in **«Impostazioni»**.
 
-- **Ricorda su questo computer** — viene salvata protetta dal sistema operativo. Senza la spunta
-  resta in memoria solo finché il programma è aperto.
+- **Ricorda su questo computer** — vale per le password di tutte le conversazioni, salvate protette dal sistema operativo. Senza la
+  spunta restano in memoria solo finché il programma è aperto e all'avvio successivo vanno reinserite.
 - **Avvia D Crypt all’accesso al computer** — attiva o disattiva l’avvio automatico al login del tuo utente. Disattivato per impostazione predefinita; la modifica vale dal prossimo accesso. Se sposti l’app, disattiva e riattiva l’opzione dalla nuova posizione.
 - **Finestra sempre in primo piano** — comoda per tenerla accanto a una chat.
 
@@ -98,8 +101,8 @@ Mac vanno aperte la prima volta con clic destro → «Apri»; su Windows SmartSc
 ## Privacy
 
 - Il programma non fa nessuna connessione a Internet.
-- La password salvata sta nel Portachiavi (Mac) o in un file cifrato con DPAPI, leggibile solo dal tuo utente
-  (Windows).
+- Le password salvate stanno nel Portachiavi (Mac) o in file cifrati con DPAPI, leggibili solo dal tuo utente
+  (Windows). I nomi delle conversazioni stanno in chiaro in `conversations.json`, nella cartella dati del tuo utente.
 
 ---
 
@@ -115,7 +118,7 @@ quello. Le due strade producono testi intercambiabili e sono entrambe coperte da
 
 ```bash
 python3 test_easycrypt.py
-python3 -m unittest test_startup.py test_tray.py
+python3 -m unittest test_startup.py test_tray.py test_conversations.py
 ```
 
 ### Struttura
@@ -129,7 +132,8 @@ python3 -m unittest test_startup.py test_tray.py
 | `tray.py` | Icone e menu nativi via `ctypes`: NSStatusBar su Mac, Shell_NotifyIcon su Windows; callback inoltrati al thread Tk |
 | `test_tray.py` | Test di chiusura, riapertura, uscita, ripristino dopo errori e API Win32 simulate |
 | `startup.py` | Avvio al login tramite LaunchAgent su Mac o chiave Run del proprio utente su Windows |
-| `password_store.py` | Password nel Portachiavi (comando `security`) o con DPAPI |
+| `password_store.py` | Elenco delle conversazioni e password nel Portachiavi (comando `security`) o con DPAPI |
+| `test_conversations.py` | Test delle conversazioni: password separate, passaggio dalla vecchia password unica, eliminazione |
 | `EasyCrypt.app` | Lanciatore per Mac: avvia `easycrypt.py` senza Terminale |
 | `Avvia EasyCrypt.bat` | Lanciatore per Windows |
 | `Crea app Mac.command`, `Crea app PC.bat` | Creazione dell'app autonoma con PyInstaller |

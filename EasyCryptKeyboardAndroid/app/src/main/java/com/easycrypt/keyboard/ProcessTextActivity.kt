@@ -1,6 +1,7 @@
 package com.easycrypt.keyboard
 
 import android.animation.ValueAnimator
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -17,7 +18,8 @@ import java.util.concurrent.Executors
 
 /**
  * Voci "Decifra" e "Cifra" nel menu di selezione del testo (ACTION_PROCESS_TEXT), con sostituzione della
- * selezione se il testo è modificabile. Lo sfondo è oro se il risultato è cifrato, carta se è leggibile.
+ * selezione se il testo è modificabile. Si cifra per la conversazione aperta, che si può cambiare; per
+ * decifrare si provano tutte, perché la password giusta si riconosce da sola. Lo sfondo è oro se il risultato è cifrato, carta se è leggibile.
  */
 class ProcessTextActivity : LockedActivity() {
     private val worker = Executors.newSingleThreadExecutor()
@@ -27,6 +29,7 @@ class ProcessTextActivity : LockedActivity() {
     private var encrypt = false
     private var revision = 0
     private var reveal: ValueAnimator? = null
+    private var picker: AlertDialog? = null
 
     override fun onCreateUnlocked(savedInstanceState: Bundle?) {
         setContentView(R.layout.activity_process_text)
@@ -53,6 +56,13 @@ class ProcessTextActivity : LockedActivity() {
             setText(if (encrypt) R.string.encrypted_title else R.string.decrypted_title)
             setTextColor(content)
         }
+        findViewById<TextView>(R.id.conversation).apply {
+            setTextColor(content)
+            if (!encrypt) return@apply
+            setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_expand, 0)
+            compoundDrawableTintList = ColorStateList.valueOf(content)
+            setOnClickListener { picker = pickConversation(::process) }
+        }
         findViewById<ImageButton>(R.id.close).imageTintList = ColorStateList.valueOf(content)
         result.setTextColor(content)
         result.typeface = resources.getFont(if (encrypt) R.font.space_mono else R.font.bricolage_text)
@@ -72,39 +82,50 @@ class ProcessTextActivity : LockedActivity() {
         if (isFinishing) return
         val dark = lightTheme || encrypt
         barIcons(dark, dark)
-        val password = PasswordStore(this).get()
-        if (password.isEmpty()) {
+        // Per cifrare serve la password della conversazione aperta, per decifrare ne basta una qualsiasi.
+        val store = PasswordStore(this)
+        val ready = if (encrypt) store.current()?.password?.isNotEmpty() == true else store.all().any { it.password.isNotEmpty() }
+        if (!ready) {
             if (awaitingPassword) {
                 finish()
                 return
             }
-            Toast.makeText(this, R.string.no_password, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.no_conversation, Toast.LENGTH_SHORT).show()
             awaitingPassword = true
             startActivityForResult(Intent(this, SettingsActivity::class.java)
                 .putExtra(SettingsActivity.RETURN_AFTER_SAVE, true), 1)
             return
         }
         awaitingPassword = false
-        process(incoming, password)
+        process()
     }
 
-    private fun process(text: String, password: String) {
+    private fun process() {
         if (!isAppUnlocked) return
-        val current = ++revision
+        val store = PasswordStore(this)
+        val current = store.current() ?: return
+        val conversations = if (encrypt) listOf(current) else listOf(current) + store.all().filter { it.id != current.id }
+        val request = ++revision
         val result = findViewById<TextView>(R.id.result)
         reveal?.cancel()
         result.setText(R.string.working)
+        showConversation(if (encrypt) current else null)
 
         worker.execute {
-            val output = runCatching {
-                if (encrypt) EasyCrypt.encrypt(text, password) else EasyCrypt.decrypt(text.trim(), password)
-            }.getOrNull()
+            val found = conversations.filter { it.password.isNotEmpty() }.firstNotNullOfOrNull { conversation ->
+                runCatching {
+                    if (encrypt) EasyCrypt.encrypt(incoming, conversation.password)
+                    else EasyCrypt.decrypt(incoming.trim(), conversation.password)
+                }.getOrNull()?.let { conversation to it }
+            }
             runOnUiThread {
-                if (isDestroyed || !isAppUnlocked || current != revision) return@runOnUiThread
-                if (output == null) {
-                    result.setText(if (encrypt) R.string.encrypt_error else R.string.decrypt_error)
+                if (isDestroyed || !isAppUnlocked || request != revision) return@runOnUiThread
+                if (found == null) {
+                    result.setText(if (encrypt) R.string.encrypt_error else R.string.decrypt_error_all)
                     return@runOnUiThread
                 }
+                val (conversation, output) = found
+                showConversation(conversation)
                 // Il lucchetto scatta insieme al testo: si chiude cifrando, si apre decifrando.
                 findViewById<SealView>(R.id.seal).setOpen(!encrypt)
                 reveal = result.resolve(output)
@@ -129,6 +150,11 @@ class ProcessTextActivity : LockedActivity() {
         }
     }
 
+    private fun showConversation(conversation: Conversation?) = findViewById<TextView>(R.id.conversation).run {
+        visibility = if (conversation == null) View.GONE else View.VISIBLE
+        text = conversation?.let { getString(R.string.conversation_label, it.name) }
+    }
+
     override fun onSaveInstanceState(state: Bundle) {
         if (isContentCreated) state.putBoolean("awaitingPassword", awaitingPassword)
         super.onSaveInstanceState(state)
@@ -136,15 +162,18 @@ class ProcessTextActivity : LockedActivity() {
 
     override fun onAppLocked() {
         revision++
+        picker?.dismiss()  // altrimenti resterebbe sopra la schermata di blocco
         if (!isContentCreated) return
         reveal?.cancel()
         findViewById<TextView>(R.id.result).text = ""
+        showConversation(null)
         findViewById<View>(R.id.copy).visibility = View.GONE
         findViewById<View>(R.id.replace).visibility = View.GONE
     }
 
     override fun onDestroy() {
         reveal?.cancel()
+        picker?.dismiss()
         worker.shutdown()
         super.onDestroy()
     }
